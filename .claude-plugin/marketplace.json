@@ -1,0 +1,32 @@
+{
+  "name": "damianpokorski",
+  "owner": {
+    "name": "Damian Pokorski",
+    "url": "https://github.com/damianpokorski"
+  },
+  "metadata": {
+    "description": "Shared software-development-lifecycle skills: project setup, decision records, board-driven delivery, commit preparation and design review."
+  },
+  "plugins": [
+    {
+      "name": "sdlc-core",
+      "source": "./sdlc-core",
+      "description": "The baseline every repo installs: preferred stack and project setup, how decisions get recorded, an interactive repo-setup review, and the ticket template plus definition of done."
+    },
+    {
+      "name": "sdlc-delivery",
+      "source": "./sdlc-delivery",
+      "description": "Getting a ticket from idea to shipped: scoping it onto the board, working it through to done (one card, or a hands-off batch), and preparing the commit. Requires sdlc-core."
+    },
+    {
+      "name": "sdlc-board",
+      "source": "./sdlc-board",
+      "description": "GitHub Projects (v2) mechanics \u2014 which call to reach for, which ones look right but aren't, and the GraphQL that fills the gaps."
+    },
+    {
+      "name": "sdlc-design",
+      "source": "./sdlc-design",
+      "description": "For repos with a visual surface: choosing and applying a design system, and the render-and-look review pass that automated checks cannot do."
+    }
+  ]
+}
