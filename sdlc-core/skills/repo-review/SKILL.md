@@ -24,6 +24,22 @@ Read `CLAUDE.md` in full, and the decision log. Many apparent findings are
 already settled decisions, and flagging a settled decision as drift is how a
 review loses its credibility.
 
+## Pick each check's method before running it
+
+[`references/verification.md`](../../references/verification.md) has the
+deciding question. Grep verifies tokens — a package name, a pinned SHA, a config
+key, a decision ID. Reading verifies language.
+
+This matters across every pass below, not just the first. Passes 1, 2 and 7 are
+mostly token-shaped and grep is right for them. **Passes 3, 5 and 6 are not** —
+whether a skill description still matches how work is asked for, whether
+CLAUDE.md still describes this repo, whether a reference page still tells the
+truth. For those, a term list will pass while the claim fails, because the list
+can only contain what you already thought of.
+
+And check the file set: the files you search must be the files your finding
+names.
+
 ## The passes
 
 Work through these in order. Gather everything first, then take it to the owner
@@ -86,7 +102,7 @@ report:
   `.claude/settings.json`? `references/ci-cd.md` has the one to copy. Absence is
   the common case and a real finding: without it, formatting churn lands in the
   diff at commit time and the pre-commit hook rewrites files after the diff was
-  read. Currently 2 of 4 repos have it.
+  read. Absence is common; check rather than assume.
 - `git config core.hooksPath` — is the hook dispatcher actually installed in
   *this* clone, or only committed? A hook that nobody ran the install step for
   protects nobody, which is why the same checks belong in CI as a backstop.
@@ -119,10 +135,14 @@ The reason this plugin exists. Across projects the same skill gets copied,
 then diverges, and the best version of each is no longer in any one repo.
 
 ```bash
-# every skill in this repo, and whether a shared one now covers it
+# enumerate them first — the list, not a sample of their contents
 ls -d .claude/skills/*/ 2>/dev/null
-head -4 .claude/skills/*/SKILL.md 2>/dev/null
 ```
+
+Then **read each local skill in full, and the shared skill it might duplicate.**
+"Superseded" is a claim about what two documents say, so a four-line peek at the
+frontmatter cannot support it: the thing that makes a local copy worth keeping
+is usually a specific buried in its body. Enumerate files, not terms.
 
 For each project-local skill, classify it:
 
@@ -154,9 +174,9 @@ The thing most likely to be assumed rather than verified.
   ```bash
   grep -rln "^\s*- \[ \]" --include='*.md' . | grep -v node_modules
   ```
-- Is the repo's own issue tracker disabled, as these projects intend? An open
-  tracker on a public repo is where a candid card ends up world-readable by
-  accident.
+- Is the repo's own issue tracker disabled, where the backlog is meant to be a
+  private board? An open tracker on a public repo is where a candid card ends up
+  world-readable by accident.
 - Does anything on the board look abandoned — a card in `In progress` with no
   corresponding work, or a `Backlog` card whose reason for being parked has
   since cleared? A parked idea whose blocker has gone should be un-parked
@@ -167,8 +187,8 @@ The thing most likely to be assumed rather than verified.
 Compare the layout against
 [`references/repo-structure.md`](../../references/repo-structure.md). Establish
 which of the three shapes this repo is **before** judging anything inside it — a
-detail that is wrong for shape B is often correct for shape A, and a review that
-gets this backwards produces confident nonsense.
+detail that is wrong for a monorepo is often correct for a single app, and a
+review that gets this backwards produces confident nonsense.
 
 - Is the shape recorded in the decision log? Usually it isn't, because it was
   never decided out loud. That is a finding on its own.
@@ -198,8 +218,8 @@ Then the documents:
   command, and the scripts table. A missing hook-install line is the common gap,
   and it means contributors silently run without the hooks the repo assumes.
 - **Is the reference documentation still true?** The pages that mirror code —
-  env vars, config fields, data schema, routes — are the ones that rot. Spot-
-  check a few against the code rather than reading them for plausibility.
+  env vars, config fields, data schema, routes — are the ones that rot. Check a
+  few of them against the code rather than reading them for plausibility.
 - **Does storage warrant a `docs/data-model.md`, and is there one?** Anything
   with relations, event payloads, projections or a migration history does. Where
   one exists, check its entities still resolve to real tables and its diagrams
@@ -268,22 +288,25 @@ holds the why, the profile holds the operational fields. Three checks:
   is the duplication to remove, not a second record to keep in sync.
 
 **Does any deviation belong in the shared reference instead?** This is the
-finding worth most and the one that needs cross-repo knowledge rather than this
-repo's files. A deviation carried by three repos is not an exception — it is the
-practice, and the reference documents something nobody does. Say so, and propose
-changing the reference and deleting the local note from every repo carrying it,
-rather than recording a fourth copy.
+finding worth most, and the one that needs knowledge from outside this repo's
+files. A deviation several repos carry is no longer an exception. It is the
+practice, and the reference now documents something nobody does. Say so, and
+propose changing the reference and deleting the local note from every repo
+carrying it, rather than recording one more copy.
 
-Report this as a proposed diff to CLAUDE.md, not as a list of observations — it
-is far easier to agree to a concrete edit than to a description of one. Where the
-answer is "this was deliberate, nobody wrote it down", the diff is an addition to
-the deviation list plus a decision-log entry, and both land in the same change —
-never as a card for later. See `decision-log`.
+Two smaller checks belong in this pass as well:
+
 - Are the deliberate gaps still gaps? One that has been fixed should have had
   its bullet removed.
 - Do the permission rules in `.claude/settings.json` match the prose? Where
   CLAUDE.md says Claude never commits and settings denies `git commit`, the two
   must stay in step — if either changes alone, one of them is lying.
+
+Report this pass as a proposed diff to CLAUDE.md, not as a list of observations:
+it is far easier to agree to a concrete edit than to a description of one. Where
+the answer is "this was deliberate, nobody wrote it down", the diff is an
+addition to the deviation list plus a decision-log entry, and both land in the
+same change — never as a card for later. See `decision-log`.
 
 ### 7. CI and release
 
@@ -291,9 +314,9 @@ Compare against [`references/ci-cd.md`](../../references/ci-cd.md). Beyond the
 pipeline shape, five things that are usually missing rather than wrong:
 
 - **The coverage gate.** 80% per workspace, enforced in the runner's own config
-  so it exits non-zero itself. Reporting-only is now a deviation, not the
-  default — and since this reverses an earlier position, expect to find it
-  unset rather than deliberately waived. Ask which it is.
+  so it exits non-zero itself. Reporting-only is a deviation, not the default.
+  Expect to find it simply unset rather than deliberately waived, and ask the
+  owner which it is.
 - **Dependabot**, covering `github-actions` as well as the package manager.
   Pinned SHAs don't update themselves.
 - **A PR template.** `references/ci-cd.md` has one to copy.
@@ -317,7 +340,7 @@ grep -oE '[a-z-]+\.yml' CLAUDE.md | sort -u
 - Do the tool versions in CI come from the same source of truth as local dev,
   or have they drifted?
 - `release:dry` — does the current history classify the way the owner expects?
-  A release they expected and did not get is the confusing outcome.
+  An expected release that never arrives is the confusing outcome.
 
 ## Take it to the owner
 

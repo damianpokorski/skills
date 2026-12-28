@@ -5,20 +5,20 @@ description: Read and write a GitHub Projects (v2) board — list cards, create 
 
 # GitHub Projects board operations
 
-Which call to reach for, and the ones that look right but aren't. Written
-against the `github-projects` MCP server plus direct GraphQL for what that
-server can't do.
+Which call to reach for, and which ones look right but aren't. Written against
+the `github-projects` MCP server, plus direct GraphQL for what that server
+cannot do.
 
 Everything marked **verified** was exercised against a real board. Everything
 marked **per schema** comes from the tool definitions and is not confirmed by
 use — treat it as a starting point, not a guarantee.
 
-Deliberately repo-agnostic. The board's coordinates — owner, project number,
-column names, which fields are in use — come from `.claude/sdlc.md`, not from
-here. **Re-read them rather than trusting a value written down anywhere**, ids
-especially.
+Deliberately repo-agnostic. A board's coordinates come from `.claude/sdlc.md`,
+not from here: owner, project number, column names, and which fields are in use.
+**Re-read them rather than trusting a value written down anywhere.** That goes
+double for ids.
 
-## Setup, and the three things that silently break it
+## Setup, and the four things that silently break it
 
 - **Token**: a PAT with the `project` scope, usually in `GH_PROJECTS_TOKEN`. A
   classic PAT needs `project` read **and** write — read-only reads fine and then
@@ -38,17 +38,18 @@ especially.
 - **New MCP servers connect at session start.** After adding one, restart the
   session before expecting its tools.
 
-**Runnable calls are in
-[`references/api-recipes.md`](references/api-recipes.md)** — curl and `jq`, for
+**Runnable calls live in
+[`references/api-recipes.md`](references/api-recipes.md)**: curl and `jq`, for
 everything the MCP cannot do. No runtime, no install, nothing per-repo to keep
-in sync. Reach for those rather than hand-assembling an HTTP call or writing a
-script in a project's own language; a per-repo board wrapper is duplication
-waiting to happen, and the recipes exist so one isn't needed.
+in sync.
 
-One trap that recipe file carries and this one must not omit: **a failed
-GraphQL call returns HTTP 200 with `curl` exiting 0.** Only `.errors` reveals
-it, so `curl --fail` catches nothing and an exit-code check reports success on a
-mutation that did nothing. Verified.
+Reach for those rather than hand-assembling an HTTP call, and rather than
+writing a script in the project's own language. A per-repo board wrapper is
+duplication waiting to happen. The recipes exist so nobody needs one.
+
+**A failed GraphQL call returns HTTP 200, and `curl` exits 0.** Verified. Only
+`.errors` reveals the failure, so `curl --fail` catches nothing and an
+exit-code check reports success on a mutation that did nothing.
 
 ## The tool surface, and its one trap
 
@@ -94,18 +95,20 @@ For a single card, `get_project_item` with `item_id` + `field_names` is the
 cheapest read.
 
 **Option ids are not stable, and neither are the names.** Renaming a column
-changes the `Status` options. Resolve them through `list_project_fields` (or the
-fields recipe) at call time; never hardcode an option id into a script, and
-don't trust a column list written down in CLAUDE.md, a profile or a script's
-type definition either.
+changes the `Status` options. So resolve them through `list_project_fields`, or
+the fields recipe, at call time.
+
+Never hardcode an option id into a script. And don't trust a column list written
+down in a CLAUDE.md, a profile, or a script's type definition.
 
 Field ids are numeric (`465553145`); option ids are short hex strings
 (`98236657`).
 
-This is not hypothetical. A board has been found whose documented columns
-included an `In progress` that the real board did not have — the same wrong list
-repeated across a CLAUDE.md, a project profile and a script's `Status` union,
-with a skill telling the agent to move cards into it. **Read the board.**
+This is not hypothetical. One board's documented columns listed an
+`In progress` the real board did not have. The same wrong list had been copied
+into a CLAUDE.md, a project profile and a script's `Status` union, and a skill
+was telling the agent to move cards into a column that did not exist.
+**Read the board.**
 
 ## The id zoo
 
@@ -121,8 +124,8 @@ wrong.
 | `PVTF_` | a field | `list_project_fields` |
 | `PVTSSF_` | a single-select field specifically | same |
 
-A returned item also carries `id`, a plain number (`356652501`) — which is what
-`get_project_item`'s `item_id` wants.
+A returned item also carries `id`, a plain number such as `356652501`. That is
+what `get_project_item`'s `item_id` wants.
 
 **`PVTI_` and `DI_` are the pair most often confused: move a card with the
 `PVTI_`, change its text with the `DI_`.**
@@ -158,19 +161,23 @@ A returned item also carries `id`, a plain number (`356652501`) — which is wha
 - **`delete_project_item`**, **`create_project`**, view CRUD,
   `create_project_status_update`, `create_iteration_field` — per schema.
 
-For a single-select field the name form's `value` accepts **either** the
-option's human-readable name (`"Backlog"`, `"Done"`, `"P0"`) **or** its option
-id — both verified. Prefer the name: it reads correctly in the transcript and
-doesn't go stale. If a name is rejected, the column may have been renamed —
-re-read the real options rather than guessing.
+For a single-select field, the name form's `value` accepts either the option's
+human-readable name (`"Backlog"`, `"Done"`, `"P0"`) or its option id. Both are
+verified.
+
+Prefer the name. It reads correctly in the transcript and it doesn't go stale.
+If a name is rejected, the column has probably been renamed, so re-read the real
+options rather than guessing.
 
 ### What it cannot do, and what to use instead
 
 **`add_project_item` cannot create a card.** It only attaches something that
-already exists. This is the single biggest trap: an agent asked to "add these 20
-items to the board" will reach for it, fail, and often conclude it needs to
-create issues first — which is usually wrong, and on a public repo leaks what
-was meant to stay private.
+already exists.
+
+This is the single biggest trap. An agent asked to "add these 20 items to the
+board" reaches for it, fails, and then often concludes it must create issues
+first. That is usually wrong, and on a public repo it publishes what was meant
+to stay private.
 
 **A draft's body is not a project field.** The field list is Title, Status,
 Priority, Size and dates, with no Body among them — so no MCP method can write
@@ -225,15 +232,15 @@ current one first and write back the edited string:
 query ($id: ID!) { node(id: $id) { ... on DraftIssue { title body } } }
 ```
 
-**Creating a custom field** — a single-select "Area", say — has no MCP method;
-`create_iteration_field` is the only field-creation method exposed.
-`createProjectV2Field` exists in GraphQL, or add it by hand in project settings.
-Ask the owner rather than working around it.
+**No MCP method creates a custom field** — a single-select "Area", for
+instance. `create_iteration_field` is the only field-creation method exposed.
+GraphQL has `createProjectV2Field`, or you can add the field by hand in project
+settings. Ask the owner rather than working around it.
 
 **`gh project item-create <number> --owner <o> --title … --body …`** also
 creates draft cards, and `gh project item-edit` sets fields. The lower-ceremony
 route if `gh` is set up and authorised with `gh auth refresh -s project` — but
-note these repos' own rules usually ban state-changing `gh` commands, and board
+note that a repo's own rules usually ban state-changing `gh` commands, and board
 writes are the deliberate exception rather than a general permit.
 
 ## User-owned vs org-owned
@@ -257,8 +264,9 @@ issuing dozens of tool calls. The runnable loop is in
 [`references/api-recipes.md`](references/api-recipes.md); the rules it
 implements:
 
-1. Put the card definitions — title, body, target `Status`, any other field — in
-   one data file so they can be reviewed before anything is sent.
+1. Put every card definition in one data file first — title, body, target
+   `Status`, and any other field — so the whole set can be reviewed before
+   anything is sent.
 2. **Make it re-runnable**: fetch existing titles first and skip matches. Far
    better than trying to undo a half-finished run.
 3. Create them in a loop, appending each returned `PVTI_` id to a results file
@@ -278,20 +286,20 @@ implements:
   is truncated or edited.
 - **Title length**: the board's title column is single-line; past roughly 90
   characters it's unreadable. Truncate the title, keep the full text in the body.
-- **Group prefixes in titles** are a convention, not a feature — a prefix can't
-  be grouped or filtered on in the board UI. A custom single-select "Area" field
-  would do that properly, and has to be added by hand.
+- **Group prefixes in titles are a convention, not a feature.** The board UI
+  cannot group or filter on a prefix. A custom single-select "Area" field does
+  that properly, and has to be added by hand.
 
 ## Guardrails
 
-- **Never create a repo issue to get something onto the board**, and never
-  propose converting drafts into issues or re-enabling a disabled tracker. These
-  repos are public, GitHub has no per-issue privacy, and card bodies carry
-  candid internal notes — that is precisely why the backlog is a private board
-  of drafts.
-- **Board writes are the deliberate exception** to these repos' git/`gh`
+- **Never create a repo issue to get something onto the board.** Never propose
+  converting drafts into issues, or re-enabling a disabled tracker. Where the
+  repo is public, anything opened there is world-readable: GitHub has no
+  per-issue privacy, and card bodies carry candid internal notes. That is
+  precisely why the backlog is a private board of drafts.
+- **Board writes are the deliberate exception** to a repo's git and `gh`
   prohibition. That prohibition covers *repo* state — commits, pushes, PRs,
-  issues, tags, releases — and still applies in full while working the board.
+  issues, tags, releases — and still applies in full while you work the board.
 - **Ask before `delete_project_item`.** Removing a card is not reversible and
   the body is often the only copy of the reasoning. Moving it to `Done`, or
   leaving it and saying it's obsolete, is almost always what's actually wanted.
@@ -300,7 +308,7 @@ implements:
 
 ## What this is not
 
-It doesn't decide what belongs on the board — that's `definition-of-done` for
-the shape and `feature-definition` for turning an idea into a card's worth of
+It doesn't decide what belongs on the board — that's `card-contract` for the
+shape and `feature-definition` for turning an idea into a card's worth of
 thinking. It doesn't track in-flight work: steps inside a card live in a session
 todo list (`feature-work`), never as cards. And it never touches repo state.

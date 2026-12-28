@@ -8,23 +8,23 @@ description: Groups a working tree into logical commits, drafts Conventional Com
 Turns a working tree into a reviewed commit plan.
 
 **Everything this produces is a draft, not a sign-off.** It exists to cut the
-busywork out of committing — gathering the diff, catching convention slips,
-proposing wording, assembling the commands — so the human review is quick, not
-so it can be skipped. Never describe a draft as approved, verified or ready to
-go in as-is.
+busywork out of committing: gathering the diff, catching convention slips,
+proposing wording, assembling the commands. That makes the human review quick.
+It does not make the review skippable. Never describe a draft as approved,
+verified, or ready to go in as-is.
 
 Read `.claude/sdlc.md` for the gate command, the commitlint config, the scopes
 in use, whether semantic-release is wired up, and **Commit authority**.
 
 ## Who runs the commit
 
-Two modes, and the difference is established by `feature-work` at the start of
-the work item — not decided here:
+Two modes. `feature-work` or `batch-work` establishes which one at the start of
+the work item; this skill does not decide it:
 
 - **Draft only** (the default, and always the case where the profile says
   `read-only`): produce the plan and the pasteable command. Don't run it. Many
-  of these repos deny `git add`/`git commit` at the permission level, so the
-  attempt would fail anyway.
+  repos deny `git add` and `git commit` at the permission level, so the attempt
+  would fail anyway.
 - **Authorised for this work item**: you may run the `git add` and
   `git commit` steps of the plan you just produced, after showing it. Show the
   plan first regardless — a commit the owner didn't see the message for defeats
@@ -47,7 +47,7 @@ and the standing type/test scripts. **Don't re-run or re-implement those.** If
 the owner wants one double-checked, point at the actual command rather than
 running it inside this skill.
 
-This skill's entire value-add is the fuzzy half: reading the diff the way a
+What this skill adds is the part no tool can do: reading the diff the way a
 reviewer would, then drafting a message that fits it.
 
 ## The two constraints that make a message wrong
@@ -120,10 +120,10 @@ naturally fit, flag the mismatch rather than silently picking one.
 as an addition that no longer exists on disk — committing it resurrects a file
 the owner deleted.
 
-This is not hypothetical. One of these repos had an index still holding an
-example config from before the project was renamed, plus eleven test paths that
-had since moved. A commit at that moment would have undone a rename and a file
-move in its very first commit.
+This is not hypothetical. One repo's index still held an example config from
+before the project was renamed, plus eleven test paths that had since moved. A
+commit at that moment would have undone a rename and a file move in its very
+first commit.
 
 ```bash
 # staged as added or modified, but deleted on disk
@@ -165,9 +165,21 @@ most and are worth checking from memory:
 - Anything visual reads design tokens rather than literals, and doesn't round a
   deliberately-odd spacing scale to the nearest 4 or 8.
 - No emoji, where the project bans them — code, comments, or the message.
-- No debug logging left behind. Grep the diff, not the tree.
+- No debug logging left behind — and check the diff, not the whole tree.
 
 This step is advisory. Flag what looks off; don't silently rewrite it.
+
+**Two of those are token-shaped and the rest are not**, so they want different
+methods:
+
+- **Grep is right** for debug logging, a `version` bump, a `CHANGELOG.md`, an
+  emoji, a legacy syntax form. Each is an enumerable string.
+- **Reading is the only thing that works** for the others: whether a test
+  asserts anything meaningful, whether an `if` is a not-found check, whether a
+  colour is a literal or a token, whether a comment is still true. A term list
+  cannot contain the thing you failed to think of.
+
+See `sdlc-core`'s `references/verification.md` for the deciding question.
 
 ## Flag, do not commit
 
@@ -240,9 +252,8 @@ No history means no style to match, and the whole tree is one commit's worth of
 content. Suggest a **single** commit rather than an invented archaeology of
 twenty retrospective ones — the history starts here.
 
-**Type it `feat:`, not `chore:`.** Verified against a real
-commit-analyzer: a history containing only `chore: initial commit` returns **no
-release**, so the first push would publish nothing and the 1.0.0 the owner is
+**Type it `feat:`, not `chore:`.** Verified against a real commit-analyzer: a
+history containing only `chore: initial commit` returns **no release**, so the first push would publish nothing and the 1.0.0 the owner is
 expecting would never appear. `feat:` returns a release, and semantic-release
 floors a first release at 1.0.0. The subject also becomes the first line of the
 generated release notes, so it should read as a description of the project

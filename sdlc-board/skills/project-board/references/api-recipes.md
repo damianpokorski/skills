@@ -4,11 +4,11 @@ Runnable calls for everything the MCP server cannot do. **curl and `jq` only** �
 no runtime, no package install, no per-repo script to keep in sync.
 
 Everything marked **verified** was run against a real board on 2026-12-26.
-Reads were exercised freely. Of the mutations, `updateProjectV2DraftIssue` was
-verified by a no-op round-trip — reading a 9,477-byte body and writing the
-identical bytes back — which is the safe way to prove a write path without
-changing anything. The rest are confirmed against the API schema only; firing
-them creates or destroys real cards.
+Reads were exercised freely. One mutation, `updateProjectV2DraftIssue`, was
+verified by a no-op round-trip: read a 9,477-byte body, write the identical
+bytes back. That proves a write path without changing anything. The rest are
+confirmed against the API schema only, and firing them creates or destroys real
+cards.
 
 ## Prerequisites
 
@@ -16,7 +16,7 @@ them creates or destroys real cards.
 - A PAT with the `project` scope in `GH_PROJECTS_TOKEN`. **Never echo it, never
   `set -x` a block containing it**, and don't paste it into a `--arg`.
 
-## The invariant: build with jq, post from a file
+## The rule: build with jq, post from a file
 
 Always this shape. Never an inline `-d '{"query": "..."}'`:
 
@@ -28,10 +28,10 @@ curl -sS -X POST https://api.github.com/graphql \
   -d @/tmp/q.json
 ```
 
-**Why, and it is not style.** Card titles and bodies contain backticks, quotes,
-apostrophes and newlines — the same quoting minefield `prep-commit` documents
-for commit messages. An inline JSON string gets those wrong silently and posts
-something other than what you wrote. `jq -n --arg` escapes every value
+**This is correctness, not style.** Card titles and bodies contain backticks,
+quotes, apostrophes and newlines — the same quoting minefield `prep-commit`
+documents for commit messages. An inline JSON string gets those wrong silently,
+and posts something other than what you wrote. `jq -n --arg` escapes every value
 correctly by construction, and `-d @file` keeps the shell out of it entirely.
 
 ## The trap: a failed call returns HTTP 200
@@ -133,8 +133,8 @@ jq -n --arg p "$PROJECT_ID" --arg t "$TITLE" --rawfile b body.md '{query:"
 ```
 
 **`--rawfile` is the point.** Write the body to a file and let `jq` read it —
-multi-line markdown with backticks and quotes goes in untouched. Never try to
-pass a card body as a shell string.
+multi-line markdown with backticks and quotes goes in untouched. Never pass a
+card body as a shell string.
 
 ### Retitle or re-body a draft — verified
 
@@ -158,12 +158,12 @@ jq -n --arg id "$DRAFT_ID" '{query:"query($id:ID!){ node(id:$id){ ... on DraftIs
   | gql | jq -j '.node.body' > body.md
 ```
 
-**Verified, and it bites silently.** `jq -r` appends a trailing newline that is
-not in the stored body; `--rawfile` then posts it back, so the body grows one
-byte per read-modify-write cycle and a `cmp` against the original fails for a
-reason that looks like nothing. `jq -j` writes exactly what is stored. If a
-body has already picked one up, `printf '%s' "$(cat body.md)"` strips trailing
-newlines before the write.
+**Verified, and it bites silently.** `jq -r` appends a trailing newline the
+stored body does not have. `--rawfile` posts it back, so the body grows a byte
+per read-modify-write cycle, and a `cmp` against the original fails for no
+visible reason. `jq -j` writes exactly what is stored. If a body has already
+picked one up, `printf '%s' "$(cat body.md)"` strips trailing newlines before
+the write.
 
 ### Set a single-select field (Status, Priority, Size)
 
@@ -179,8 +179,8 @@ jq -n --arg p "$PROJECT_ID" --arg i "$ITEM_ID" --arg f "$FIELD_ID" --arg o "$OPT
   variables:{p:$p,i:$i,f:$f,o:$o}}' | gql
 ```
 
-For a one-off `Status` or `Title` change the MCP's `update_project_item` takes
-the option *name* and is less ceremony — prefer it when it applies.
+For a one-off `Status` or `Title` change, the MCP's `update_project_item` takes
+the option *name* and needs less ceremony. Prefer it where it applies.
 
 ### Delete a card
 
@@ -195,10 +195,10 @@ jq -n --arg p "$PROJECT_ID" --arg i "$ITEM_ID" '{query:"
 
 ## Bulk work, resumably
 
-For more than a handful of cards, drive it from a data file so the set can be
-reviewed before anything is sent — and **append each returned id as you go**. If
-the run dies halfway, that file is the only record of what already exists, and
-re-running blind duplicates cards.
+For more than a handful of cards, drive the run from a data file, so you can
+review the set before anything is sent. **Append each returned id as you go.**
+If the run dies halfway, that file is the only record of what already exists,
+and re-running blind duplicates cards.
 
 ```bash
 # cards.json: [{"title":"...","bodyFile":"bodies/1.md","status":"Backlog"}, ...]

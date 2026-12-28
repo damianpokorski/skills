@@ -30,47 +30,49 @@ Two reasons behind the thresholds, worth keeping:
   the desktop test, so **order matters** — check desktop first, or a wide
   browser window resolves to tablet.
 
-A project does not need all four. Declaring `phone, desktop` is a complete
-answer; declaring nothing is not.
+A project does not need all four. Declare at least one: `phone, desktop` is a
+complete answer.
 
 ### A single breakpoint is fine
 
-A project with one meaningful layout switch declares one — a single
-`(max-width: 720px)` query separating a compact layout from the full one is a
-legitimate target set, not an incomplete version of the four tiers. Say which it
-is; don't imply tablet support that doesn't exist.
+A project with one meaningful layout switch declares one. A single
+`(max-width: 720px)` query, separating a compact layout from the full one, is a
+complete target set in its own right. It is not a partial version of the four
+tiers. Say which it is, so the profile doesn't imply tablet support that
+doesn't exist.
 
 ### Partial support is a declaration, not a gap
 
 Where a tier has an initial pass rather than full parity, **say so in the
 profile and name what is excluded**. "Phone has the main screens but not the
-settings forms" is useful; silence reads as parity and sends the next change
-building against an assumption that was never true.
+settings forms" is useful. Silence reads as full parity, so the next person
+builds against a guarantee that was never there.
 
 ## Custom targets
 
-A fixed-pixel surface — a hardware display, a device key, an embedded panel —
-is its own target with its own review size, and the viewport tiers do not apply.
-Declare:
+A fixed-pixel surface is its own target, with its own review size. The viewport
+tiers do not apply. Examples: a hardware display, a device key, an embedded
+panel. Declare three things:
 
 - **The exact pixel dimensions** of the drawable area, and the grid if there is
   one.
-- **The review size, which is 1:1.** Things legible at 2× are illegible at true
-  size. See `visual-review`.
-- **Any font constraint.** A fixed small surface usually cannot rely on system
-  font fallback; where glyph coverage is pinned, non-ASCII text must be verified
-  present in the pinned fonts or drawn as a path instead.
+- **Review at 1:1.** What is legible at 2x is illegible at true size. See
+  `visual-review`.
+- **Any font constraint.** A small fixed surface usually cannot fall back to
+  system fonts. Where the font set is pinned, check each non-ASCII character is
+  present in those fonts, or draw it as a path instead.
 
-A project can have both — a web surface on the tiers above and a custom device
-target beside it. They get reviewed separately, at their own sizes.
+A project can have both: a web surface on the tiers above, and a custom device
+target beside it. Review them separately, each at its own size.
 
 ## Accessibility
 
 **WCAG 2.2 Level AA is the baseline for every project with a visual surface.**
-Not aspirational, and not something to defer to a later pass — retrofitting
-contrast and focus behaviour after the fact costs far more than building to it.
-A project may declare **AAA**, in which case the stricter thresholds below
-apply; it may not declare less than AA.
+Build to it from the start. Retrofitting contrast and focus behaviour costs far
+more than getting it right first.
+
+A project may declare **AAA**, which applies the stricter thresholds below. No
+project may declare less than AA.
 
 ### What AA requires, concretely
 
@@ -93,15 +95,15 @@ Taking the platform number is the simpler rule and is never wrong.
 
 ### The practices that make it hold
 
-- **Interactive primitives require a label and a role.** Not optional, and not
-  something to add when a test needs it.
+- **Give every interactive primitive a label and a role.** Write them when you
+  write the component, not when a test asks for them.
 - **Tests query by role and label**, never by test id or DOM structure. This is
   the rule that keeps accessibility from rotting: a change that breaks the
   accessible name breaks the test.
 - **Cap font scaling** at a stated multiple (2× is the usual choice) so a
   layout degrades rather than shatters at large system font sizes.
-- **Respect reduce-motion.** Also the reason a visual-regression suite should
-  set it — an animation mid-flight is a flaky screenshot.
+- **Respect reduce-motion.** Set it in the visual-regression suite too: an
+  animation caught mid-flight is a flaky screenshot.
 - **Colour is never the only signal.** A state shown only by hue is invisible to
   a colourblind reader and to a greyscale print.
 - **Focus must be visible and not obscured** (2.4.7, and 2.4.11 new in 2.2).
@@ -120,12 +122,13 @@ Three mechanisms, in rough order of value:
    have caught contrast problems that dark ones hid, which is why both ends get
    rendered.
 
-The first two are automatable and belong in the gate. The third is not
-replaceable by them.
+Automate the first two and put them in the gate. Nothing replaces the third.
 
 ## Deviating
 
-A declared level below AA is not a deviation to record — it is not available.
-Everything else here is: a target tier dropped, a custom review size, a font
-scaling cap other than 2×, a partial-parity tier. Each goes in the profile, and
-anything with a reason behind it goes in the decision log.
+You cannot declare below AA, so that is not a deviation — it is simply
+unavailable.
+
+Everything else here can be deviated from: a dropped target tier, a custom
+review size, a font-scaling cap other than 2x, a partial-parity tier. Record
+each in the profile, and record the reason in the decision log.

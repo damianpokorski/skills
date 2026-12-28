@@ -11,8 +11,8 @@ when the field it documents was renamed.
 
 ## Who each document is for
 
-Every document has exactly one primary audience. When content doesn't fit its
-host's audience, it moves rather than being appended.
+Every document has exactly one primary audience. Content that doesn't fit a
+document's audience moves to the document where it does. Don't append it.
 
 | Document | Audience | Holds | Never holds |
 | --- | --- | --- | --- |
@@ -31,8 +31,8 @@ The single most common mistake, and the reason this table exists.
 A consumer arriving at the README wants three things in this order: **what is
 this, does it solve my problem, how do I run it.** For a self-hosted app
 "how do I run it" is the container image and its configuration — not
-`git clone`. Someone who wants to build from source is a developer, and
-developers are **punched out to `CONTRIBUTING.md`**, with one line in the README
+`git clone`. Anyone who wants to build from source is a developer, and
+**developers belong in `CONTRIBUTING.md`**. Leave one line in the README
 pointing there.
 
 So the README carries the configuration reference (a consumer needs it) and
@@ -53,17 +53,16 @@ Enough to go from a clean clone to a passing test run without asking anyone:
 - **The scripts table** — every task, what it does, when you'd run it.
 - **Project structure** — where things live, briefly. The deep version is
   `docs/development.md`.
-- **How to run the thing locally**, including anything that needs to be running
-  first.
+- **How to run it locally**, including anything that must already be running.
 
 ## Keeping documentation in sync
 
 **A change that alters documented behaviour updates the documentation in the
-same change.** Not as a follow-up card — the card for "update the docs" is the
-one that never gets done, and the gap is exactly when a reference page starts
-lying.
+same change.** Don't file it as a follow-up card. "Update the docs" is the card
+that never gets done, and a reference page starts lying the moment the code
+moves without it.
 
-The triggers, concretely. Any of these means a doc edit belongs in this diff:
+Any of these means a doc edit belongs in this diff:
 
 - An **environment variable** added, removed, renamed, or given a new default
 - A **configuration field** or its default, in a schema or a template
@@ -73,9 +72,9 @@ The triggers, concretely. Any of these means a doc edit belongs in this diff:
 - **User-visible behaviour** a guide describes
 - A **security property** a reference page claims
 
-Which document depends on the audience table above, and it is often more than
-one: a new config field is both a README reference entry and a docs-site
-reference page, and possibly a data-model section.
+The audience table above says which document. Often it is more than one: a new
+config field is a README reference entry and a docs-site reference page, and
+sometimes a data-model section too.
 
 **Check before assuming nothing is documented.** Grep the docs for the thing
 being changed rather than relying on memory of what exists:
@@ -86,7 +85,7 @@ grep -rn "<the field, var or route>" README.md CONTRIBUTING.md docs/ .articles/ 
 
 ## The docs site
 
-Where a project publishes user documentation, four sections, in this order:
+A project that publishes user documentation uses four sections, in this order:
 
 ```
 .articles/
@@ -133,13 +132,13 @@ flag it rather than building to it.
   than also encoding it as a database constraint. Duplicating it means every
   new value needs a migration *and* a decoder change instead of just the
   decoder change.
-- **Types pragmatic, not exhaustive SQL.** Say what the storage engine
-  practically uses — which types map to strings, ids, timestamps, booleans,
-  JSON-in-text — once, at the top, then don't restate it per column.
+- **Keep types pragmatic, not exhaustive SQL.** State once, at the top, which
+  types the storage engine practically uses for strings, ids, timestamps,
+  booleans and JSON-in-text. Then don't restate it per column.
 - **Distinguish write paths explicitly.** Where some tables are projections
-  rebuilt from an event log and others are plain mutable bookkeeping, say which
-  is which and say not to mix them. This is the mistake that corrupts data
-  rather than merely confusing a reader.
+  rebuilt from an event log and others are plain mutable bookkeeping, label each
+  and warn against mixing them. Confusing the two corrupts data, where most
+  documentation errors only confuse a reader.
 - **Carry `VERIFY` markers across** from the decision log. Where a section
   documents a mechanism that is still undesigned, it should state the
   boundary precisely and not pretend to resolve it.
@@ -155,11 +154,10 @@ as text, and needs no toolchain. Three types cover nearly everything:
 | `classDiagram` | Payload and type shapes, including discriminated unions |
 | `sequenceDiagram` | A write path, end to end, through the real layers |
 
-**Where necessary, not everywhere.** A diagram earns its place when it shows a
-relationship or an ordering that prose makes the reader assemble themselves —
-cardinality between five tables, or the order of a transaction's steps. A
-diagram restating a two-column table is noise, and it is noise that now has to
-be kept in sync.
+**Where necessary, not everywhere.** A diagram earns its place when prose would
+make the reader assemble the picture themselves: cardinality across five tables,
+or the order of a transaction's steps. A diagram that restates a two-column
+table is noise, and it is noise somebody now has to keep in sync.
 
 One sequence diagram of a real operation is usually the highest-value diagram in
 the whole document, because it is the only place the layers are shown actually
@@ -167,7 +165,9 @@ working rather than described separately.
 
 ## Deviating
 
-The audience split and the sync rule are defaults; a project can differ, in the
-deviation list with a reason. A project with no published docs site, or no
-data-model document because its storage is genuinely trivial, is not deviating —
-those are conditional, and their absence needs no entry.
+The audience split and the sync rule are defaults. A project may differ, so
+long as the deviation list records it with a reason.
+
+Two things are conditional rather than default, so their absence needs no
+entry: a published docs site, and a data-model document where the storage is
+genuinely trivial.

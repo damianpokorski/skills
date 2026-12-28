@@ -13,7 +13,7 @@ The project's log lives wherever `.claude/sdlc.md`'s **Decision log** section
 says. Read that first — the path and the ID format differ per repo and this
 skill does not assume either.
 
-## The three kinds of entry
+## The four kinds of entry
 
 Don't collapse these. They look similar and behave very differently.
 
@@ -42,19 +42,19 @@ once, so the split has to be strict or it becomes two sources of truth:
 - **The profile** holds the operational fact where a skill needs to act on it,
   and never a second copy of the list.
 
-Write all of them in the same change. A deviation recorded in one place and not
-the others is the drift this arrangement exists to prevent, and the gap is
-always "we'll update the docs after" — the thing that never happens.
+Write all of them in the same change. A deviation recorded in one place and not the
+others is the exact drift this arrangement prevents. The gap is always "we'll
+update the docs after", and that never happens.
 
 **Before writing one, check whether it is really local.** If other repos have
 already deviated the same way, it is not an exception: it is the practice, and
 the shared reference is wrong. The entry to write then is "change the shared
-default", not a fourth copy of the same local note. See `repo-structure.md`.
+default", not one more copy of the same local note. See `repo-structure.md`.
 
 ## Writing an entry
 
-Match the log's own existing format exactly; don't improvise a variant. Across
-these projects an entry carries:
+Match the log's own existing format exactly; don't improvise a variant. An entry
+usually carries four things:
 
 - **An ID** and a one-line statement of what was decided, in the present tense
   and as a rule, not as a story: "Hardware resolves by name, never by index."
@@ -63,21 +63,23 @@ these projects an entry carries:
   whole entry's value.
 - **What lost**, when a fork was real. A decision with no rejected alternative
   usually wasn't a decision.
-- **`VERIFY`**, when the entry rests on a library or API behaviour that has not
-  actually been confirmed. This is the most useful marker in the whole log —
-  it tells a future reader which entries are load-bearing assumptions rather
-  than established fact, and whoever first touches that area confirms it and
-  records what they confirmed.
+- **`VERIFY`**, when the entry rests on a library or API behaviour nobody has
+  actually confirmed. This is the most useful marker in the log. It tells a
+  future reader which entries are load-bearing assumptions rather than
+  established fact. Whoever next touches that area confirms it and records what
+  they confirmed.
 
 Keep it short. An entry long enough to need skimming will get skimmed.
 
 ### A deliberate gap needs its revisit condition
 
-A gap without one becomes permanent by accident. Write what would have to
-happen for it to be worth fixing — "revisit only if it actually bites" is the
-standing form, and it is a real instruction: when a new idea proposes fixing a
-gap, the first question is whether the condition has now been met, or whether
-the idea is addressing a hypothetical. Ask that before scoping anything.
+A gap without one becomes permanent by accident. Write what would have to happen
+for it to be worth fixing. "Revisit only if it actually bites" is the standing
+form.
+
+Treat it as a real instruction. When a new idea proposes fixing a gap, ask first
+whether that condition has now been met, or whether the idea is addressing a
+hypothetical. Ask before scoping anything.
 
 ## Amending one
 
@@ -113,9 +115,9 @@ front of scoping (`feature-definition`) rather than at the end of a build.
 - If the idea needs a *new* settled decision — a format, a protocol, a
   boundary — that is an entry written now, at scoping time, not a side effect
   discovered during the build.
-- If a build confirms something flagged `VERIFY`, record what was confirmed. In
-  these projects the agent never opens a PR, so there is no PR description for
-  that context to live in; it goes in the card body or the log itself.
+- If a build confirms something flagged `VERIFY`, record what was confirmed.
+  Where the agent never opens a PR, there is no PR description for that context
+  to live in, so it goes in the card body or the log itself.
 
 ## Where a decision does *not* go
 
@@ -126,12 +128,12 @@ front of scoping (`feature-definition`) rather than at the end of a build.
   named CLAUDE.md section, that is the one deliberate exception — and the profile
   records it.
 
-  **Don't assume that section exists.** Of four repos on these practices, one has
-  a `Known, deliberate gaps` section; the other three have settled positions
-  scattered inline across topical sections, with no IDs to cite. Grep before
-  citing it. A repo whose positions are real but unnamed and uncited has no
-  decision log at all, however much prose it carries — and every deviation it
-  declares will correctly read as *no entry yet*.
+  **Don't assume that section exists.** It is far rarer than it looks — a repo is
+  more likely to have settled positions scattered inline across topical sections,
+  with no IDs to cite at all. Grep before citing it. A repo whose positions are
+  real but unnamed and uncited has no decision log, however much prose it
+  carries, and every deviation it declares will correctly read as *no entry
+  yet*.
 - **Not in a card body.** A card records what happened to one piece of work. A
   decision outlives the card.
 - **Not duplicated across two of these.** If the rule and the reasoning drift

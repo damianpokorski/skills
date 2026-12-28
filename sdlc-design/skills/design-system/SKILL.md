@@ -56,14 +56,16 @@ Read the token files **before** styling anything new. Every colour, size,
 radius and duration is a token there, not a literal. This is the rule that the
 whole thing rests on, and the one most easily eroded.
 
-Three patterns worth copying from how these projects got it right:
+Three patterns worth copying, each of which has held up in practice:
 
-- **Give each token a meaning, not a value.** A token named for state
-  (`--accent` meaning selection, current context, primary action, focus) is
-  enforceable; one named for its colour is not. Where a project reserves a
-  second colour for exactly one purpose — a drag state, say — so that a dragged
-  item can never be mistaken for a selected one, that reservation is the
-  system's whole value, and using it for anything else quietly destroys it.
+- **Give each token a meaning, not a value.** A token named for state is
+  enforceable — `--accent` meaning selection, current context, primary action,
+  focus. One named for its colour is not.
+
+  Reservations matter most here. Where a project holds a second colour for
+  exactly one purpose, such as a drag state, a dragged item can never be
+  mistaken for a selected one. That reservation is the system's whole value, and
+  using the colour for anything else quietly destroys it.
 - **A non-uniform scale is load-bearing.** Where spacing and radius are
   deliberately not a 4px grid, the odd values are doing work at that density.
   **Copy them; don't round to the nearest 4 or 8.** This is the single most
@@ -85,11 +87,13 @@ A deviation is allowed. A silent one isn't.
 
 ### Keeping copies in sync
 
-Where a token set exists in more than one place — a package and an Astro theme,
-a `src/` source and a built `dist/`, a design file and the code — say which is
-the source and sync by hand deliberately. Two copies that drift are worse than
-one copy that's inconvenient, because the next reader gets to pick which to
-believe. Where a build can fail on drift, make it.
+A token set often exists in more than one place: a package and an Astro theme,
+a `src/` source and a built `dist/`, a design file and the code. Say which one is
+the source, and sync the others by hand, deliberately.
+
+Two copies that drift are worse than one copy that is inconvenient, because the
+next reader gets to pick which to believe. Where a build can fail on drift, make
+it fail.
 
 ### Things that are deliberately absent
 
@@ -97,8 +101,8 @@ Worth knowing, because each gets proposed as an obvious improvement:
 
 - **No icon library**, where icons are single glyphs from the project's own
   mono family. Adding one brings a second visual language.
-- **No fetched remote assets** — favicons, CDN fonts. A generated mark in the
-  project's own palette is both more consistent and doesn't phone home.
+- **No fetched remote assets**, such as favicons or CDN fonts. A mark generated
+  in the project's own palette is more consistent, and it doesn't phone home.
 - **No emoji anywhere** — UI, docs, or commit messages — where a project bans
   them.
 

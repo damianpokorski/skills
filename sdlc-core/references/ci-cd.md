@@ -11,8 +11,8 @@ workflow file is one nobody can reproduce when it fails.
 ## Formatting enforcement, in three layers
 
 Formatting gets enforced at three points, each catching what the next would
-otherwise surface too late. Most repos have the last two; **the first is the one
-usually missing, and it is the one that saves the most review.**
+otherwise surface too late. The last two are the familiar ones; **the first is
+the one usually missing, and it is the one that saves the most review.**
 
 | Layer | When | Behaviour |
 | --- | --- | --- |
@@ -117,28 +117,38 @@ Two repo-level settings that are easy to omit and worth having:
 **Line coverage of 80% or better, enforced in CI**, per workspace that has
 tests. Below that the build fails.
 
-> **This reverses an earlier position.** These projects previously ran coverage
-> as reporting-only, with "no coverage thresholds" stated as a deliberate
-> non-goal. That is no longer the default. A project may still waive it, but it
-> is now a recorded deviation rather than the norm — see the deviation list in
-> `references/repo-structure.md`.
+A project may waive the gate, but waiving it is a recorded deviation rather
+than the norm. See the deviation list in `references/repo-structure.md`.
 
-Four things about doing it well rather than performatively:
+Five things about doing it well rather than performatively:
 
 - **Per workspace, not a repo-wide average.** An average lets a thoroughly
   tested package carry an untested one, which is the opposite of what the gate
   is for.
-- **Set it in the test runner's own config**, not as a shell pipeline parsing
-  output — `coverageThreshold` in `bunfig.toml` for `bun:test`, the equivalent
-  in Jest. The runner exits non-zero itself.
+- **Set it in the test runner's own config**, not a shell pipeline parsing
+  output. Use `coverageThreshold` in `bunfig.toml` for `bun:test`, or the Jest
+  equivalent. The runner then exits non-zero by itself.
+- **Check whether your runner's threshold is per-file or aggregate.** They
+  differ, and the difference decides whether an 80% gate is even reachable:
+  - **`bun:test` checks per file.** One thin wrapper with an uncovered method
+    fails a gate the workspace passes at 99%. Specifying one key also defaults
+    the others to the same value, so `lines = 0.80` silently demands 80%
+    *functions* too. Set `functions = 0.0` to report functions without gating
+    them.
+  - **Jest checks the aggregate** under `coverageThreshold.global`. Watch
+    `collectCoverageFrom` instead: without it Jest counts only files a test
+    imported, which flatters the number by narrowing the denominator. Set it to
+    the whole source tree, and exclude barrel `index.ts` re-exports — a file
+    with no statements of its own reads as 0% and is a false negative.
 - **Don't chase the last twenty points with assertion-free tests.** A test that
   executes a line without asserting anything about it raises coverage and lowers
   the suite's value. If a module is hard to cover, that is usually a seam
   problem — see `references/style.md` on putting logic where it is testable.
-- **Exempt what genuinely cannot be covered** — generated files, platform
-  adapters that need real hardware, a thin entry point — by exclusion in config,
-  with a comment saying why. An exclusion with a reason is fine; a threshold
-  quietly lowered to match reality is not.
+- **Exempt what genuinely cannot be covered**, by excluding it in config with a
+  comment saying why. Generated files, platform adapters that need real
+  hardware, and a thin entry point all qualify. An exclusion with a reason is
+  fine. A threshold quietly lowered to match reality is not — and neither is
+  excluding most of the source tree to clear the bar.
 
 Where a project waives the gate entirely, keep coverage **reporting** on. The
 number being visible is most of the value; the gate is the part that stops it
@@ -146,8 +156,8 @@ sliding.
 
 ## Dependency updates
 
-**Dependabot, and this is already the established pattern** — the shape below is
-drawn from what these repos already run, not proposed fresh.
+**Use Dependabot.** The configuration below is drawn from what already runs in
+practice, not proposed fresh.
 
 ```yaml
 version: 2
@@ -172,7 +182,7 @@ updates:
       deps-major:       { update-types: ["major"] }
 ```
 
-The decisions inside it, each of which is doing work:
+Every decision in that file is doing work:
 
 - **Cover `github-actions` too.** Pinned SHAs don't update themselves, and a
   stale action is the thing nobody notices for a year.
@@ -200,15 +210,16 @@ day one gets disabled in week two.
 
 **Checkov** — for any project that deploys infrastructure as code (Terraform,
 CloudFormation, Kubernetes manifests, a Helm chart, Dockerfiles as
-infrastructure). It is the same deal: non-blocking first, triage, then blocking.
-A project with no IaC should not have it.
+infrastructure). Same approach: non-blocking first, triage, then blocking. A
+project with no IaC should not have it.
 
 Both belong in CI rather than a hook — they are slower than a commit should be,
 and their findings want a URL to discuss rather than a blocked terminal.
 
 ## Pull request template
 
-`.github/pull_request_template.md`. None of these repos has one yet.
+`.github/pull_request_template.md`. Frequently absent — check rather than
+assume.
 
 The constraint that shapes it: **cards are draft issues with no number**, so
 `Fixes #12` auto-linking is unavailable. The card is referenced by title.

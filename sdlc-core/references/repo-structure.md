@@ -3,11 +3,13 @@
 Reference data. Read by `project-setup` when scaffolding, and by `repo-review`
 when assessing whether a repo has drifted from its own stated shape.
 
-**Three shapes, not one.** Picking the wrong one is more expensive than any
-detail inside it, so pick deliberately and record which. A monorepo imposed on a
-single-binary project is overhead with nothing to show for it; a flat layout on
-a project with a server and a web app means they share a `package.json` and
-fight over dependencies.
+**Three shapes, not one.** Picking the wrong one costs more than any detail
+inside it, so pick deliberately and record which you picked.
+
+Both mistakes are common. A monorepo imposed on a single-binary project is
+overhead with nothing to show for it. A flat layout on a project with both a
+server and a web app forces them to share one `package.json` and fight over
+dependencies.
 
 ## Shape A — Single app
 
@@ -21,19 +23,19 @@ docs/
   decisions.md           the decision log
   development.md         module layout, how to add a thing, testing approach
   design/                reference material, not tokens
-tools/                   project-owned scripts (a board wrapper, a probe)
+tools/                   project-owned scripts (a hardware probe, a renderer)
 mise.toml                tool pins and every task
 package.json             dependencies only — tasks live in mise.toml
 ```
 
-Right when there is one thing to ship. `package.json` holding only dependencies,
-with every task in `mise.toml`, is the tell that this shape is working: one task
-runner, not two.
+Right when there is one thing to ship. You can tell the shape is working when
+`package.json` holds only dependencies and every task lives in `mise.toml` —
+one task runner, not two.
 
 ## Shape B — Monorepo, server + web
 
-The default for a self-hosted app. Two repos use this almost identically, which
-is the point — a shape that has survived twice is worth copying.
+The default for a self-hosted app, and the shape most worth copying: it has
+survived more than one real build without needing to change.
 
 ```
 apps/
@@ -62,11 +64,11 @@ scripts/                 repo-agnostic shell helpers
 
 Three rules that are not obvious and have each caused a real problem:
 
-- **The docs site's scripts are named `docs:dev` / `docs:build` / `docs:preview`,
-  never `dev` / `build`.** A recursive `run -r build` and the Dockerfile's own
-  `build` must not pick the docs site up. Don't rename them. The `deps` stage
+- **Name the docs site's scripts `docs:dev` / `docs:build` / `docs:preview`,
+  never `dev` / `build`.** A recursive `run -r build`, and the Dockerfile's own
+  `build`, must not pick the docs site up. Don't rename them. The `deps` stage
   still copies its `package.json`, because a frozen-lockfile install needs every
-  workspace manifest — but the site never ships in the image.
+  workspace manifest. The site itself never ships in the image.
 - **Docs content lives in the repo-root `.articles/`** as plain `.md`, symlinked
   into the docs app. Numbered folders sort sections on disk; numeric prefixes are
   stripped from URLs.
@@ -120,23 +122,21 @@ Dockerfile               multi-stage base → deps → builder → runtime
 ```
 
 **Each document has exactly one audience and must not duplicate another.**
-README is for consumers, CONTRIBUTING is for developers, CLAUDE.md is for agents
-and maintainers. Duplicated content drifts apart and then contradicts itself,
-and CLAUDE.md is the one cited as authority — so it is the one that must not be
-stale.
+Duplicated content drifts apart and then contradicts itself. CLAUDE.md is the
+copy cited as authority, so it is the one that must not go stale.
 
-The full audience table, what each document never holds, and the rule that
-**README is not for developers** are in
-[`references/documentation.md`](documentation.md). `repo-review` checks against
-it.
+The audience table, what each document never holds, and the rule that **README
+is not for developers** are in
+[`references/documentation.md`](documentation.md). `repo-review` checks a repo
+against it.
 
 ## The SDLC block in CLAUDE.md
 
 **Every repo on these practices carries this near the top of its CLAUDE.md.**
-It is load-bearing for a mechanical reason: CLAUDE.md is always in context,
-while `.claude/sdlc.md` is only read when a skill happens to trigger. Without
-the pointer, a session that never triggers a skill never learns the profile
-exists, and starts guessing commands — the exact failure the profile prevents.
+The reason is mechanical. CLAUDE.md is always in context; `.claude/sdlc.md` is
+read only when a skill triggers. Without this pointer, a session that triggers
+no skill never learns the profile exists and starts guessing commands. That is
+the exact failure the profile prevents.
 
 ```markdown
 ## SDLC
@@ -166,9 +166,9 @@ Four rules about it:
 
 - **Keep it short.** It is a pointer, not a summary. A summary of the shared
   practices in CLAUDE.md is the duplication this block exists to prevent.
-- **"Wins on conflict" is real** and the shared skills say so too. Where this
-  repo genuinely differs, CLAUDE.md is right and the skill is wrong for this
-  repo — flag it rather than resolving it silently.
+- **CLAUDE.md genuinely wins on conflict**, and the shared skills say so too.
+  Where this repo differs, CLAUDE.md is right and the skill is wrong for this
+  repo. Flag the conflict rather than resolving it silently.
 - **Name the profile by path.** `.claude/sdlc.md`, not "the project profile",
   so it can be opened without being hunted for.
 - **The deviation list is exhaustive by construction.** Its value comes
@@ -179,7 +179,7 @@ Four rules about it:
 ## Deviations: who holds what
 
 A deviation gets recorded in more than one place, which is exactly how two
-sources of truth start. The division, and it is strict:
+sources of truth start. The division is strict:
 
 | Where | Holds | Does not hold |
 | --- | --- | --- |
@@ -194,23 +194,21 @@ to prevent. A field that disagrees with the deviation list is a finding —
 
 ### Record it in the same change
 
-A deviation is agreed, noted in CLAUDE.md, given its decision-log entry, and
-reflected in the profile **in one change**. Not as a follow-up card: "update the
-docs to match what we did" is the card that never gets done, and the window
-between the code changing and the record catching up is precisely when the two
-sources of truth diverge.
+Agree the deviation, add it to CLAUDE.md's list, write its decision-log entry,
+and update the profile — **all in one change**. Don't file it as a follow-up
+card. "Update the docs to match what we did" is the card that never gets done,
+and the two sources of truth diverge in exactly that window.
 
 ### When a deviation should change the shared practice instead
 
-A deviation is a local exception. **Three repos with the same deviation is not
-an exception — it is the actual practice, and the shared reference is wrong.**
+A deviation is a local exception. **When several repos carry the same
+deviation, it is no longer an exception — it is the actual practice, and the
+shared reference is wrong.**
 
 So before recording one, check whether it is already recorded elsewhere. If it
-is, the right fix is upward: change the shared reference, and delete the
-deviation from every repo that was carrying it as a local note. Leaving three
-repos each describing the same exception means the recommendation now documents
-something nobody does, and every new repo starts from a default that will be
-immediately overridden.
+is, fix it upward: change the shared reference, and delete the local note from
+every repo carrying it. Otherwise the recommendation documents something nobody
+does, and every new repo starts from a default it immediately overrides.
 
 The same applies to a deviation that turns out to be straightforwardly better.
 Propose it as a change to the reference rather than letting it propagate by
@@ -218,21 +216,20 @@ copying — `repo-review` surfaces the recurrence, but only if the deviations ar
 written down to be compared.
 
 **But distinguish a shared choice from a shared absence.** The rule above holds
-when three repos *chose* the same thing. It does not hold when three repos
-simply never set something — inertia is not a practice, and a recommendation
-whose whole point is "set this explicitly so a tool's default can't change under
-you" is not refuted by three repos having left it implicit. Ask which it is
-before changing the reference: did someone decide, or did nobody?
+when those repos *chose* the same thing. It does not hold when they simply never
+set it. Inertia is not a practice. A recommendation whose whole point is "set
+this explicitly so a tool's default can't shift under you" is not refuted by
+repos having left it implicit. So ask which it is first: did someone decide, or
+did nobody?
 
-A worked example: three of four repos leave most Biome formatter options unset.
-That is not evidence the recommendation is wrong — it is three repos carrying the
-same unaddressed exposure, which is a finding against the repos, not the
-reference.
+A worked example: several repos leave most Biome formatter options unset. That is
+not evidence the recommendation is wrong — it is the same unaddressed exposure
+repeated, which is a finding against those repos, not against the reference.
 
-**Also check the claim itself before relying on it.** A sentence in this file
-asserting that repos share a convention is worth grepping. One such claim — that
-these repos keep their settled decisions in a `Known, deliberate gaps` CLAUDE.md
-section — turned out to be true of exactly one of four.
+**Also check the claim itself before relying on it.** Any sentence here
+asserting that repos share a convention is worth grepping first. One such claim
+— that settled decisions live in a `Known, deliberate gaps` CLAUDE.md section —
+was written here as the norm and turned out to be rare.
 
 ### What CLAUDE.md keeps, and what moves out
 

@@ -5,8 +5,8 @@ description: Renders a project's visual surface fresh, looks at it at true revie
 
 # Visual review
 
-**The gate has never once caught a visual defect in these projects. Looking has
-caught every one.** This is that procedure.
+**In practice, the gate has never caught a visual defect. Looking has caught
+every one.** This is that procedure.
 
 Two call sites, one procedure: *generating* a findings list for
 `feature-definition` to scope from, or *confirming* one card's visual change is
@@ -45,9 +45,11 @@ wrong picture**. That's the class automated checks structurally cannot see:
 Run the profile's render command now. **Never reuse an earlier image.**
 
 A renderer that reads live state describes a machine that no longer exists the
-moment anything changes. And a stale committed baseline has already produced a
-false negative here — a real finding was only confirmed after regenerating
-against the real container rather than trusting the baseline sitting on disk.
+moment anything changes.
+
+A stale committed baseline is just as bad, and has already produced a false
+negative in practice: a real finding was confirmed only after regenerating
+against the real container, rather than trusting the baseline sitting on disk.
 
 Where the project renders through the same path the real thing uses, what it
 draws is what ships. Where it doesn't, say so — a preview that diverges from
@@ -95,12 +97,14 @@ Specifically check:
 **A rendering difference is a lead, not a finding.** Read the code that produced
 it.
 
-This step is not optional bookkeeping — it is what keeps the output worth
-reading. Leads that were investigated this way and rightly dropped: a launcher
-showing `?` for an app that genuinely isn't installed; a `<tag>` in a title
-rendering escaped, correctly; weekday alignment and a swatch-row overflow that
-were already correct in source. Don't report a finding that source-reading
-doesn't confirm.
+This is not optional bookkeeping. It is what keeps the output worth reading.
+Leads investigated this way and rightly dropped:
+
+- A launcher showing `?` for an app that genuinely isn't installed.
+- A `<tag>` in a title rendering escaped — correctly.
+- Weekday alignment and a swatch-row overflow that were already right in source.
+
+Don't report a finding that source-reading doesn't confirm.
 
 ### 4. Classify what's left
 
@@ -124,7 +128,7 @@ doesn't confirm.
 ## When a committed baseline is the mechanism
 
 Some projects' render path *is* a screenshot suite with committed PNG
-baselines. Two extra rules there:
+baselines. Three extra rules apply there:
 
 - **Regenerate against the real thing**, not against whatever is on disk. That
   is the whole reason step 1 says fresh.
@@ -140,5 +144,5 @@ baselines. Two extra rules there:
 It doesn't fix anything (`feature-work`), doesn't scope work
 (`feature-definition`), doesn't choose or apply a design system
 (`design-system`), doesn't cover launching the app generally (`run`), and
-doesn't replace the gate — it's the additional pass for anything with a visual
-surface, not a substitute for the existing one.
+doesn't replace the gate. It is the additional pass for anything with a visual
+surface, not a substitute for the checks already there.

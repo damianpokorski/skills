@@ -58,10 +58,25 @@ asking while still gathering: a question asked early often turns out to be
 answered by a later card, and asking it anyway spends the attention this skill
 exists to conserve.
 
+**This is deliberately the opposite of `feature-definition`'s rounds, and the
+difference is the input.** There, one unscoped idea is being explored and each
+answer reshapes what is even askable, so rounds are the only way to avoid
+guessing. Here the cards are already scoped, so every question is enumerable
+from the bodies up front — and a second round is a sign Phase 2 was done
+shallowly, not a sign the work is deep.
+
+**What this phase is actually for is the *set*.** Each card passed the
+definition of ready on its own, so a question that belongs to one card is a
+readiness failure, not batch work: exclude that card or route it back to
+`feature-definition`, rather than answering it here. What no individual card
+could have settled is how they interact — and that is the list below.
+
 Walk every selected card and collect:
 
-- **Every `Open question`** on every card. `feature-work` settles these before
-  writing code for one card; here they are settled for all of them at once.
+- **Readiness, per card**, against the definition of ready in
+  `card-contract`. This is a gate rather than a gathering step: a card with
+  an open question, a placeholder or something undesigned does not enter the
+  hands-off run. Say which cards were excluded and why.
 - **Decision-log conflicts.** Every ID each card cites, checked. A conflict
   found now is an amendment (`decision-log`); found on card four it is a halt.
 - **Contradictions between cards.** Two cards whose `Out of scope` lists
@@ -72,9 +87,9 @@ Walk every selected card and collect:
   batch-closing pass exists to catch — but catching it *before* building is
   strictly better than catching it after, and reading the cards together is
   usually enough.
-- **Anything genuinely undesigned.** A card depending on something with no
-  shape yet cannot be worked hands-off. Settle the design now or drop the card
-  from the batch.
+- **Anything undesigned that only shows up across cards.** Two cards can each
+  be fully designed and still leave the seam between them undrawn. That seam is
+  nobody's card, which is why it survives a per-card readiness check.
 - **Build order**, where it isn't implied by dependencies. Ask rather than
   guess if two orderings produce materially different work.
 - **Cards that don't belong in the batch.** Too large, or needing a real
@@ -141,8 +156,9 @@ preference.
 Per card, this is `feature-work` — its before-starting checks, its build
 discipline, its done criteria, its recording. Two deliberate differences:
 
-- **Skip the Step 0 authority question and the open-questions round.** Both were
-  settled in Phases 2 and 3. Re-asking is the interruption this skill removes.
+- **Skip the Step 0 authority question and the per-card readiness gate.** Both
+  were settled in Phases 2 and 3. Re-running them is the interruption this skill
+  removes.
 - **Apply the agreed disposition** when the card is done, then move on without
   waiting.
 
@@ -194,10 +210,10 @@ so far, and what the remaining cards are.
 
 ## Phase 5 — Close the batch
 
-**The group pass is not optional and not replaceable by each card having
-passed.** Each one was verified before its dependents existed, so
-ticket-by-ticket work structurally cannot catch a seam defect. The procedure is
-in `definition-of-done`; in short:
+**Run the group pass every time.** Each card passing on its own does not cover
+it: every card was verified before its dependents existed, so card-by-card work
+cannot catch a seam defect. The procedure is in `card-contract`. In
+short:
 
 - Re-read the cards together for shared assumptions now inconsistent.
 - Re-run the gate once over everything.
@@ -205,6 +221,17 @@ in `definition-of-done`; in short:
   configuration rather than a throwaway one. A feature can work perfectly and
   still not fit the layout it has to live in.
 - Confirm no card's `Out of scope` crept back in across the combined diff.
+- **Run the hindsight pass across the set, not only per card.** A batch is where
+  the shared shape is most visible: several cards that each solved a similar
+  problem separately usually want one helper that none of them owned, and no
+  single card's own pass can see that. `feature-work` has the procedure and the
+  bounds — including that a pivot spanning several cards is the owner's call.
+
+**Check each card by a method its claims deserve.** Across a batch the
+temptation is a single grep over everything, which is the cheapest check and the
+one most likely to pass while the claim fails. Grep verifies tokens; reading
+verifies language; and the file set searched must be the file set the criterion
+names. See `sdlc-core`'s `references/verification.md`.
 
 Then report: what landed, in what git state, what was excluded in Phase 2 and
 why, what halted, and anything found in the group pass that became its own card.
@@ -212,8 +239,12 @@ If commits were made, list them with their hashes.
 
 ## What this is not
 
-It doesn't decide what to build (`feature-definition`), doesn't replace
-`feature-work` — it wraps it, and `feature-work` remains the right skill for a
-single card — doesn't do the board mechanics (`project-board`), and doesn't
-define done (`definition-of-done`). It never pushes, never opens a PR, and never
-works a card whose open questions it answered on its own.
+It doesn't decide what to build (`feature-definition`), doesn't do the board
+mechanics (`project-board`), and doesn't define ready or done
+(`card-contract`).
+
+It does not replace `feature-work` either — it wraps it, and `feature-work`
+stays the right skill for a single card.
+
+It never pushes, never opens a PR, and never works a card whose open questions
+it answered on its own.

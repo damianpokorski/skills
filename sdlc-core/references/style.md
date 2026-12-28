@@ -4,10 +4,50 @@ Reference data, consulted rather than followed. Read by `project-setup` when
 configuring a repo, `repo-review` when assessing one, and `prep-commit` when
 reviewing a diff for the conventions no tool checks.
 
-Split into two halves, and the split matters: the first is **mechanical** and
-belongs to Biome, so it is configured once and never argued about again. The
-second is **judgment**, which no linter can check, which is why it has to be
-written down and reviewed by eye.
+Three parts, split by who can enforce them:
+
+- **Part 1, mechanical.** The formatter owns it. Configure it once and never
+  argue about it again.
+- **Part 2, judgment.** No linter can check it, so it has to be written down and
+  reviewed by eye.
+- **Part 3, prose.** How the writing itself reads.
+
+## Prefer a lint rule to an instruction
+
+**Before adding anything to Part 2, try to move it to Part 1.** A rule a static
+analyser can check should be checked by one, not written down for a person or
+an agent to remember.
+
+Three reasons, and the third is the one that matters most here:
+
+- **A lint rule cannot forget.** An instruction competes for attention with
+  everything else in context; a rule runs every time.
+- **A lint rule says where.** It reports the file and line. An instruction
+  produces a review comment at best, and silence at worst.
+- **Instructions consume context; rules do not.** Every convention written into
+  a skill or a CLAUDE.md is tokens spent on every turn that loads it, and a long
+  enough list stops being read. Moving a rule into the linter removes it from
+  the prose budget entirely and makes the outcome deterministic rather than
+  probabilistic.
+
+Most linters take custom rules: a GritQL pattern, an ESLint rule, a Semgrep
+rule, or in the simplest case a `grep` in CI.
+
+Take a structural boundary like "only this workspace may import that framework".
+As a lint rule it is one pattern and it holds. As a sentence in CLAUDE.md it is
+one more line nobody reads. Prefer the rule.
+
+**What genuinely cannot move**, and belongs in Part 2 for a stated reason:
+
+- Anything needing intent — whether an `if` is a not-found check or business
+  logic, whether a boundary was deliberate.
+- Anything needing the diff's context — whether a test asserts something
+  meaningful, whether a comment is still true.
+- Anything about absence — a missing test, a missing doc update. A linter sees
+  what is there.
+
+When you write a Part 2 convention, say in one clause why it could not be a
+rule. If you cannot, it probably could be.
 
 ## Part 1 — Mechanical (Biome owns this)
 
@@ -46,8 +86,8 @@ Three rules about the config itself:
 
 Indentation and quote style are the two that diverge in practice, because
 nothing forces either and both are invisible once the formatter runs. A repo
-picks one at its first commit — usually by copying whichever config was nearest
-— and nobody revisits it.
+picks one at its first commit, usually by copying whichever config was nearest,
+and nobody revisits it.
 
 **The deviation is not the problem; the silence is.** Either choice is fine
 written down as a decision. Undocumented, it propagates: the next repo copies
@@ -62,8 +102,14 @@ you've picked up.**
 
 ## Part 2 — Judgment (no tool checks this)
 
-The conventions a reviewer has to read the diff to catch. This is
-`prep-commit`'s checklist, and the reason that skill's value is the fuzzy half.
+The conventions a reviewer has to read the diff to catch. `prep-commit` works
+from this list, and it is the part of that skill no tool can do for it.
+
+**Several items below are lint candidates, not permanent residents.** Each is
+marked **[lintable]** where a static analyser could enforce it today. Moving one
+into the linter is strictly better than leaving it here: it gains a file and a
+line number, and it stops costing context on every turn. Treat the marks as a
+backlog for whoever next touches a repo's lint config.
 
 ### Layering
 
@@ -105,25 +151,27 @@ New error types extend the base and get registered.
 
 - **Colocated**, `<file>.ts` → `<file>.test.ts`.
 - **Explicit `// Arrange` / `// Act` / `// Assert` sections in every test body**,
-  even when a section is trivial. This is a rule, not a suggestion — and it is
-  the single most common thing a diff review catches.
+  even when a section is trivial. A rule, not a suggestion, and the single most
+  common thing a diff review catches. **[lintable]** — the most valuable one to
+  move, precisely because it is caught so often by eye.
 - **Mock only the I/O-touching parts of a module**, never pure logic you
   actually want exercised. Import the pure functions *before* the mock call,
   since static imports hoist above it.
 - **Cover the guard clauses**, not just the happy path. Not exhaustively.
 - Don't over-invest on mocking: nothing beyond the test runner's own `mock` /
   `spyOn`.
-- **Coverage is gated at 80% per workspace** — see `references/ci-cd.md`. This
-  reverses an earlier "no coverage thresholds" position; a project may still
-  waive it, as a recorded deviation.
+- **Coverage is gated at 80% per workspace.** See `references/ci-cd.md` for the
+  per-file versus aggregate trap. A project may waive it, as a recorded
+  deviation.
 - `bun test ./src --isolate` — both the explicit path and the flag are
   load-bearing. See `references/stack.md`.
 
 ### Frontend
 
 - **Runes only** (`$props()`, `$state()`, `$bindable()`, `$derived()`,
-  `{@render}`). Not `export let` or `on:click`. Existing legacy files don't need
-  migrating incidentally.
+  `{@render}`), not `export let` or `on:click`. Existing legacy files don't need
+  migrating incidentally. **[lintable]** — both legacy forms are syntax, so a
+  rule can find them and a comment can exempt the known files.
 - **Components are pure and controlled**: props in, callback props out
   (`onsave`/`oncancel`), no internal fetch calls. The parent route owns
   persistence and API orchestration. A component whose entire job is a live
@@ -136,8 +184,10 @@ New error types extend the base and get registered.
 - **Global keyboard handling lives in the root layout**, not in the component it
   serves, since it must work regardless of route and before that component
   exists in the DOM. Always guard against the event target being a form field.
-- **Styling is scoped `<style>` blocks referencing design tokens** — never
-  literals, never a utility framework. See `design-system`.
+- **Styling is scoped `<style>` blocks referencing design tokens**, never
+  literals and never a utility framework. See `design-system`. **[lintable]** —
+  a colour literal in a `<style>` block is a pattern match, as is a utility
+  class attribute.
 - **Accessibility is not a separate pass.** Interactive primitives carry a label
   and a role; tests query by role and label, never by test id. WCAG 2.2 AA is
   the floor for every visual surface — thresholds, target sizes and what
@@ -145,11 +195,13 @@ New error types extend the base and get registered.
 
 ### Prose and naming
 
-- **No emoji.** Anywhere — UI, docs, comments, commit messages.
+- **No emoji** anywhere: UI, docs, comments, commit messages. **[lintable]** —
+  a one-line grep in CI.
 - **Commit messages explain intent, not content.** The reader has the diff.
 - **Omit a scope rather than invent one.**
-- Internal package deps are `workspace:*`; deps shared across 2+ workspaces go
-  in the root `catalog:`.
+- Internal package deps use `workspace:*`. Deps shared across two or more
+  workspaces go in the root `catalog:`. **[lintable]** — both are a check over
+  `package.json` files.
 - **One implementation, not two.** Before writing something that already exists,
   use the existing one. Duplicate only with a stated reason, in a comment at the
   copy — a rule implemented at nine call sites is a rule that gets forgotten at
@@ -167,8 +219,53 @@ Each of these gets proposed as an obvious improvement. Each was declined:
 - docker-compose for a single service
 - A committed `CHANGELOG.md`, or a `package.json` `version` field
 
-Check the project's own rules before assuming any apply — these are examples of
-the category, not universals.
+Check the project's own rules before assuming any of these apply. They are
+examples of the category, not universals.
+
+## Part 3 — Prose
+
+Applies to everything written for a reader: skills, CLAUDE.md, card bodies,
+decision entries, commit messages, PR descriptions, and the replies an agent
+gives. **Follow ISO 24495-1:2023** (*Plain language — Part 1: Governing
+principles and guidelines*). Its four principles, and what each asks of this
+kind of writing:
+
+| Principle | The test |
+| --- | --- |
+| **Relevant** | Does the reader need this sentence to act? Cut what is only interesting |
+| **Findable** | Can they locate it by scanning headings and the first line of each paragraph? |
+| **Understandable** | Can they get it on one read, without holding a clause open? |
+| **Usable** | Can they do the thing afterwards without re-reading? |
+
+Concretely, the habits that break *understandable* in technical writing:
+
+- **One idea per sentence.** Aim for 15–20 words on average. Long is not wrong,
+  but a long sentence should be long because the idea is, not because two ideas
+  share it.
+- **Avoid the embedded aside.** A pair of em-dashes asks the reader to hold the
+  main clause open while they read a second one. One per paragraph is a tool;
+  one per sentence is a tic. Prefer a full stop, a colon, or a list.
+- **Say it positively.** "Record every deviation" beats "a deviation that is
+  not recorded is not a choice". Double negatives force the reader to resolve
+  them before they can act.
+- **Front the instruction.** Put what to do first and the reasoning after, so a
+  reader who already agrees can stop reading.
+- **Name the thing.** Prefer the concrete noun to the nominalisation: "decide"
+  over "make a determination", "check" over "perform a verification".
+
+**"Unless necessary" is a real exemption, not a loophole.** Three cases where
+precision wins over plainness, and they should be the only ones:
+
+- A term of art with no plain synonym — `projection`, `tombstone`, `idempotent`.
+  Use it and define it once.
+- An exact value that must not be paraphrased — a command, a threshold, an id,
+  an API field name.
+- A distinction that collapses if simplified — "reported, not gated" means
+  something "not fully covered" does not.
+
+Measure rather than assume. Average sentence length, the count of sentences
+over 30 words, and em-dashes per 100 words are all greppable, and all three
+drift upward as a document is edited.
 
 ## Deviating
 

@@ -1,13 +1,13 @@
 # SDLC profile
 
-Read by the shared SDLC skills. Headings are a contract — keep them, and write
-`none` rather than deleting a line. Every command here must have been run and
-seen to work.
+Read by the shared SDLC skills. Headings are a contract: keep them, and write
+`none` rather than deleting a line. Run every command here and watch it work
+before writing it down.
 
 **No deviations section belongs here.** Where this repo differs from a shared
 default, the fields below carry the operational fact and CLAUDE.md's deviation
 list is the authoritative record. A parallel list in this file is a second
-source of truth — see `references/repo-structure.md`.
+source of truth — see `sdlc-core`'s `references/repo-structure.md`.
 
 ## Identity
 
@@ -107,7 +107,7 @@ source of truth — see `references/repo-structure.md`.
 
 ## Accessibility
 
-- **Level:** <AA | AAA>   (AA is the floor; less is not available)
+- **Level:** <AA | AAA>   (AA is the floor; there is no lower level)
 - **Target size:** <24px AA minimum | 44px/48dp platform guidance — prefer the platform number on mobile>
 - **Font scaling cap:** <2x, or state the chosen multiple>
 - **Enforced by:** <contrast tests over tokens, axe in the e2e suite, both, or "not enforced — asserted only">

@@ -1,7 +1,7 @@
 {
   "name": "sdlc-design",
   "description": "Design-system selection and the render-and-look review pass for anything with a visual surface.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": { "name": "Damian Pokorski", "url": "https://github.com/damianpokorski" },
   "repository": "https://github.com/damianpokorski/skills",
   "license": "MIT"

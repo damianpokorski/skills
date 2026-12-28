@@ -1,10 +1,11 @@
 # The preferred stack
 
-Reference data, shared by `project-setup` (which configures a repo onto this)
-and `repo-review` (which assesses one against it). Neither owns it.
+Reference data. Two skills read it: `project-setup` configures a repo onto this
+stack, and `repo-review` assesses one against it. It lives here, outside both,
+so neither has to borrow it from the other.
 
-Settled, not up for re-litigation per project. Deviating is allowed; doing so
-silently is not — a deviation goes in the decision log with its reason.
+Treat these choices as settled and don't re-decide them per project. You may
+deviate. Record each deviation in the decision log with its reason.
 
 | Layer | Choice | Not |
 | --- | --- | --- |
@@ -25,16 +26,16 @@ silently is not — a deviation goes in the decision log with its reason.
 | Container | Multi-stage `base → deps → builder → runtime`, `VOLUME /data`, `HEALTHCHECK` | docker-compose for a single service |
 | Docs site | Astro Starlight in `apps/docs`, content in root `.articles/` | a docs folder nobody builds |
 | CI | One sequential GitHub Actions job, actions pinned to commit SHAs | a matrix at this scale, checks that exist only in a workflow |
-| Coverage | Gated at **80%** per workspace | reporting-only (this reversed a prior position) |
+| Coverage | Gated at **80%** per workspace | reporting-only |
 | Dependency updates | Dependabot, grouped, minor/patch auto-merged | manual bumps, or an unreviewed major |
 | PR hygiene | A `.github/pull_request_template.md` | a template that restates the CI gate |
 | Backlog | A private GitHub Projects board of draft cards | `TODO.md`, a markdown checklist anywhere in the repo |
 
 ## Decided per project, not pre-settled
 
-Four slots the table deliberately leaves open. They are **decision points, not
-defaults** — a project picks one and records it, and `repo-review` reads an
-unrecorded choice as drift rather than as a choice.
+The table leaves four slots open. These are **decision points, not defaults**.
+Each project picks one and records it. `repo-review` treats an unrecorded choice
+as drift.
 
 ### Visual direction
 
@@ -49,21 +50,23 @@ answered by accident. Five legitimate answers:
 | **A component library** | The project's value isn't in how it looks. Costs the look, buys the time |
 | **None** | A CLI, a daemon, a library. No visual surface — don't invent a need |
 
-**A shared system that exists but isn't finished yet is its own state, and the
-answer there is "not yet".** Don't adopt it early, don't copy its built output
-into a project, and don't propose it for a new project on the strength of it
-being nearly ready. Adopting one before it is ready is a conversation with the
-owner and a decision-log entry — never a judgment call made mid-build. Check
-whether it is ready rather than assuming either way.
+**A shared system that exists but isn't finished is its own answer: "not yet".**
+Check whether it is ready rather than assuming either way. Until it is:
 
-`design-system` owns the choosing and the living-within; the profile records the
-answer.
+- Don't import it or copy its built output into a project.
+- Don't propose it for a new project because it is nearly ready.
+
+To adopt one early, ask the owner and write a decision-log entry. Never decide it
+mid-build.
+
+`design-system` covers how to choose one and how to work within it. The profile
+records which was chosen.
 
 ### Component system
 
 Separate from the visual direction, and frequently conflated with it. A project
-can take tokens from a design system and still own every component, which is
-what these projects do. Decide and record both:
+can take tokens from a design system and still own every component, and that is
+the common case. Decide and record both:
 
 - **Tokens only** — the system supplies colour, spacing, type, radius,
   duration; components are the project's own, hand-rolled and scoped. The
@@ -71,11 +74,10 @@ what these projects do. Decide and record both:
 - **Tokens and components** — the system supplies both. Faster, and the
   project's markup now follows someone else's upgrade cycle.
 
-The reason tokens-only keeps winning is specific: **a utility framework's
-default scales actively fight a deliberate token system**, so the two cannot
-coexist without one of them winning. Where that fight has been had, the
-framework was removed entirely and every component hand-rolled against the
-tokens instead.
+Tokens-only usually wins for one specific reason: **a utility framework's
+default scales actively fight a deliberate token system.** One of the two has to
+give. Projects that have fought this removed the framework entirely and
+hand-rolled every component against the tokens.
 
 ### Formatting choices
 
@@ -95,19 +97,19 @@ impact against it, so a wrong answer here mis-prices every feature.
 | **Versioned migrations** | An ordered, numbered set applied in sequence, with the applied version recorded | Nothing, at the cost of real ceremony |
 | **Append-only event log** | Nothing is updated in place; a change is a new event, and read models are rebuilt from the log | Needing to *remove* history — a delete is a tombstone event, not a deletion |
 
-Most projects here are the first two, and **"defaults only" is a trap worth
-naming**: it is genuinely free until the first rename, at which point there is no
-mechanism at all and one gets invented under pressure. Deciding up front that
+Most projects use one of the first two. **"Defaults only" is a trap worth
+naming.** It is genuinely free until the first rename — at which point no
+mechanism exists, and someone invents one under pressure. Deciding up front that
 transforms are allowed costs nothing and removes that moment.
 
 Where the store is an append-only log, the hard rule is that **rows are never
 updated or deleted outside a versioned log migration** — projections are
 rebuildable, the log is not.
 
-## The five paid for the hard way
+## Five lessons paid for the hard way
 
 These are the ones to actually check rather than assume, because each has
-already cost something in one of these repos.
+already cost something in a real project.
 
 **Biome only.** `vite-plus` ships `oxlint` and `oxfmt` in its `bin`, so a repo
 can have them from its first commit without ever opting in. One project ran two
@@ -136,14 +138,14 @@ get rewritten, and fails on a real file nobody has edited since. If presence on
 disk matters, it is a migration, not a default.
 
 **Backlog on a board, not in a file.** A `TODO.md` becomes stale the moment work
-starts happening anywhere else. Every one of these projects migrated its
+starts happening anywhere else. Every project on these practices migrated its
 checklist onto a board card-for-card and deleted the file. Don't recreate it,
 and don't park follow-up work in a markdown checklist under a different name.
 
 ## How a difference gets classified
 
-Both skills need this distinction, and it is the whole difference between a
-finding and a fact:
+`project-setup` and `repo-review` both need this distinction. It is what
+separates a finding from a fact:
 
 - **Deliberate** — recorded in the decision log or CLAUDE.md. Not a finding.
   Check the entry still describes reality.

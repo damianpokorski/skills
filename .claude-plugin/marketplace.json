@@ -11,7 +11,7 @@
     {
       "name": "sdlc-core",
       "source": "./sdlc-core",
-      "description": "The baseline every repo installs: preferred stack and project setup, how decisions get recorded, an interactive repo-setup review, and the ticket template plus definition of done."
+      "description": "The baseline every repo installs: preferred stack and project setup, how decisions get recorded, an interactive repo-setup review, and the card template plus the definitions of ready and done."
     },
     {
       "name": "sdlc-delivery",

@@ -5,33 +5,33 @@ description: Scaffolds a new repository onto the preferred stack, and writes or 
 
 # Project setup
 
-Two jobs. The first is the stack — which is mostly already decided, so this
-skill is a record of what was chosen and why, not a fresh evaluation each
-time. The second is `.claude/sdlc.md`, the per-repo profile that lets the
-shared delivery skills work on a repo without hardcoding its commands.
+Two jobs. The first is the stack, which is mostly already decided — so this
+skill records what was chosen and why, rather than evaluating it afresh each
+time. The second is `.claude/sdlc.md`, the per-repo profile that lets the shared
+delivery skills work on a repo without hardcoding its commands.
 
 **The profile is the load-bearing part.** `feature-work`, `prep-commit`,
-`visual-review` and `definition-of-done` all read it. Without it they fall
+`visual-review` and `card-contract` all read it. Without it they fall
 back to guessing commands, and a guessed `pnpm check` in a Bun repo is the
 exact failure this profile exists to prevent.
 
 ## Part 1 — The stack
 
-The stack itself is in [`references/stack.md`](../../references/stack.md) —
-the table of settled choices, the four that were paid for the hard way, and how
-to tell a deliberate difference from an inherited one. Read it before answering
-any "what should we use for X" question, and before writing the Commands
-section of a profile.
+The stack itself is in [`references/stack.md`](../../references/stack.md): the
+table of settled choices, the five lessons paid for the hard way, and how to
+tell a deliberate difference from an inherited one. Read it before answering any
+"what should we use for X" question, and before writing a profile's Commands
+section.
 
 `repo-review` reads the same file. Neither skill owns it, which is deliberate:
 the stack is reference data, not a procedure, and both a greenfield setup and a
 drift check need it.
 
-Deviating from it is allowed. Doing so silently is not — a deviation is a
-decision-log entry (`decision-log`) with its reason, written when the choice is
-made rather than discovered later by someone reading `package.json`.
+You may deviate from it. Record each deviation as a decision-log entry
+(`decision-log`) with its reason, written when the choice is made — not
+discovered later by someone reading `package.json`.
 
-### Structure, style, pipeline, targets and docs
+### Structure, style, pipeline, docs and targets
 
 Five more references, same arrangement — shared with `repo-review`, neither
 skill's property:
@@ -42,26 +42,39 @@ skill's property:
   **Pick the shape first.** It is the choice most expensive to reverse and the
   one most often assumed rather than decided, so it goes in the decision log
   with its reason.
-- [`references/style.md`](../../references/style.md) — the Biome settings to
-  set explicitly, and the judgment-call conventions no linter checks. Don't copy
-  a `biome.json` from whichever repo is nearest without checking which choice
-  you've picked up.
+- [`references/style.md`](../../references/style.md) — three parts: the Biome
+  settings to set explicitly, the judgment-call conventions no linter checks,
+  and how the prose itself should read. Don't copy a `biome.json` from whichever
+  repo is nearest without checking which choice you've picked up. Two rules
+  there apply to every project and are worth stating when you set one up:
+  - **Prefer a lint rule to an instruction.** Anything a static analyser can
+    check should be checked by one. A rule reports a file and a line, cannot be
+    forgotten, and costs no context. A written convention is spent on every turn
+    that loads it, and a long enough list stops being read. So say in one clause
+    why a convention could not be a rule. If you cannot, it probably could be.
+  - **Write to ISO 24495-1:2023.** Plain language for every reader-facing
+    artefact — skills, CLAUDE.md, card bodies, decision entries, commit
+    messages, PR bodies, and the replies an agent gives. Depart from it only for
+    a term of art, an exact value, or a distinction that collapses when
+    simplified.
 - [`references/ci-cd.md`](../../references/ci-cd.md) — formatting enforcement in
   three layers, the pipeline shape, the 80% coverage gate, the Dependabot config,
   the PR template to copy, and when Semgrep or Checkov are worth adding.
   **Scaffold the workflows, the Dependabot config, the PR template and the
   format-on-write hook as part of setup** — all four are far cheaper to add
   before there is history than after.
-  **The format-on-write `PostToolUse` hook is the one most often missing.**
-  Without it, formatting churn surfaces at commit time mixed into the real diff,
-  and the pre-commit hook rewrites files after the diff was read — so what was
-  reviewed and what lands differ. Copy it verbatim from that reference into the
-  **committed** `.claude/settings.json`.
+
+  **Add the format-on-write `PostToolUse` hook.** It is the layer most often
+  missing. Copy it verbatim from that reference into the **committed**
+  `.claude/settings.json`. Two things go wrong without it: formatting churn
+  reaches the diff at commit time and mixes with the real change, and the
+  pre-commit hook then rewrites files after that diff was read, so the reviewed
+  bytes and the committed bytes differ.
 - [`references/documentation.md`](../../references/documentation.md) — who each
   document is for, and the rule that **`README.md` is not for developers**:
-  consumers want what it is and how to run the released artifact, so clone-and-
-  build punches out to `CONTRIBUTING.md`. Also when a `docs/data-model.md` is
-  warranted and what goes in it.
+  consumers want what it is and how to run the released artifact, so
+  cloning and building punches out to `CONTRIBUTING.md`. Also when a
+  `docs/data-model.md` is warranted and what goes in it.
 - [`references/targets.md`](../../references/targets.md) — the viewport tiers
   and their thresholds, custom device targets, and the accessibility bar. **WCAG
   2.2 AA is the baseline for anything with a visual surface**; a project may
@@ -80,39 +93,42 @@ guessing commands.
 Keep it a pointer, not a summary. Restating the shared practices in CLAUDE.md is
 the duplication the block exists to prevent, and `repo-review` will flag it.
 
-**The block includes a deviation list, and writing the profile is when it gets
-populated.** Every field where this repo differs from a shared default — a
-formatter setting, a dropped target tier, `read-only` commit authority, a
-missing board column — goes on the list as one line with a decision-log ID. The
-list is exhaustive by construction: its whole value is that *anything not
-listed follows the shared default* is true, so a list that is merely indicative
-is worse than none.
+**Populate the deviation list while you write the profile.** Every field where
+this repo differs from a shared default goes on the list as one line with a
+decision-log ID. Typical entries: a formatter setting, a dropped target tier,
+`read-only` commit authority, a missing board column.
+
+The list must be exhaustive. Its whole value rests on one sentence being true:
+*anything not listed follows the shared default.* An indicative list is worse
+than none, because it licenses the reader to assume unlisted differences are
+fine too.
 
 Write all three in the same change — the list, the decision-log entries behind
 it, and the profile fields. Not as a follow-up card: the gap between the repo
 changing and the record catching up is exactly when the two sources of truth
 diverge. `repo-structure.md` has the division of who holds what, and the rule
-that a deviation appearing in three repos means the shared reference is wrong
-rather than the repos being exceptions.
+that a deviation several repos share means the shared reference is wrong,
+rather than those repos each being an exception.
 
-A new repo is not set up until three things are true, and each needs verifying
-rather than assuming the config file was enough:
+### Verify the setup
+
+A new repo is not set up until three things are true, each one verified rather
+than assumed from the config file:
 
 1. The gate command passes.
 2. The commit hook actually rejects a malformed message —
    `echo 'bogus: no such type' | bunx commitlint`.
 3. `release:dry` classifies the history the way you expect.
 
-A pipeline is not set up until CI has actually failed once on purpose. Push a
-deliberate lint error or a coverage drop on a throwaway branch and confirm the
-job goes red — a workflow nobody has seen fail is a workflow nobody knows is
-wired up.
+A pipeline is not set up until CI has failed once on purpose. Push a deliberate
+lint error or a coverage drop on a throwaway branch and confirm the job goes
+red. A workflow nobody has seen fail is a workflow nobody knows is wired up.
 
 ## Part 2 — Write the project profile
 
-`.claude/sdlc.md` is short, factual, and has no prose. It is read by other
-skills, so the headings are a contract — keep them exactly as below, and leave
-a field as `none` rather than deleting its line.
+`.claude/sdlc.md` is short, factual, and has no prose. Other skills read it, so
+the headings are a contract: keep them exactly as below, and leave a field as
+`none` rather than deleting its line.
 
 Start from `references/profile-template.md` in this skill and fill it in from
 what the repo actually does. **Verify every command before writing it down.**
@@ -132,11 +148,11 @@ git config core.hooksPath
 
 Three fields decide how the delivery skills behave, so get them right:
 
-- **`Commit authority`** — `ask-per-item` (the default: `feature-work` asks at
-  the start of a work item whether it may commit on your behalf), or
-  `read-only` (Claude never writes to git in this repo, and the answer to the
-  question is permanently no). Either way, pushing, PRs, tags and releases stay
-  banned; see `feature-work`.
+- **`Commit authority`** — either `ask-per-item` or `read-only`.
+  With `ask-per-item`, the default, `feature-work` asks at the start of each
+  work item whether it may commit for you. With `read-only`, the answer is
+  permanently no and it does not ask. Pushing, PRs, tags and releases stay
+  banned under both. See `feature-work`.
 - **`Visual surface`** — the command that renders this project so a human can
   look at it, or `none`. `none` means `visual-review` doesn't apply and
   shouldn't be invoked. A repo with a UI and `none` here is a bug in the
@@ -150,15 +166,15 @@ explicitly, so a wrong default gets caught now rather than mid-build.
 ## Bringing an existing repo onto this
 
 Write the profile first, describing the repo **as it is today** — including the
-parts that don't match the stack. A profile is a description, not an
-aspiration, and the skills that read it need it accurate rather than aspirational.
+parts that don't match the stack. A profile is a description, not an aspiration:
+the skills that read it need it accurate.
 
 Then hand over to `repo-review`, which owns the assessment: it compares the repo
 against the stack, produces a findings list, and turns it into cards. Don't do
 that assessment here, and don't fix what it finds as part of a setup pass — a
-tooling migration riding along inside an unrelated change is how the
-two-formatter mess happened. Come back only to re-write the profile once a card
-lands and the repo's real commands change.
+tooling migration riding along inside an unrelated change is how a repo ends up
+running two formatters at once. Come back only to re-write the profile once a
+card lands and the repo's real commands change.
 
 ## What this is not
 
