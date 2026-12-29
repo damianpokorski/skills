@@ -49,15 +49,35 @@ A helper worth defining once per session:
 
 ```bash
 gql() {  # gql <<<'{"query":"...","variables":{...}}'
-  local out; out=$(curl -sS -X POST https://api.github.com/graphql \
+  local body code
+  body=$(curl -sS -w '\n%{http_code}' -X POST https://api.github.com/graphql \
     -H "Authorization: bearer $GH_PROJECTS_TOKEN" \
-    -H "Content-Type: application/json" -d @-)
-  if jq -e '.errors' >/dev/null 2>&1 <<<"$out"; then
-    jq '.errors' <<<"$out" >&2; return 1
-  fi
-  jq '.data' <<<"$out"
+    -H "Content-Type: application/json" -d @-) || return 1
+  code=${body##*$'\n'}; body=${body%$'\n'*}
+  [ "$code" = 200 ] || { printf 'HTTP %s: %s\n' "$code" "$body" >&2; return 1; }
+  jq -e '.errors' >/dev/null 2>&1 <<<"$body" && { jq '.errors' <<<"$body" >&2; return 1; }
+  jq -e 'has("data") and (.data != null)' >/dev/null <<<"$body" \
+    || { echo "$body" >&2; return 1; }
+  jq '.data' <<<"$body"
 }
 ```
+
+**Checking `.errors` alone is not enough**, which is the same mistake one level
+up from the one above. The failures that matter most are not GraphQL errors at
+all and carry no `.errors` key:
+
+| Response | With an `.errors`-only check |
+| --- | --- |
+| `{"message":"Bad credentials"}` (401) | prints `null`, returns **0** |
+| `{"message":"You have exceeded a secondary rate limit"}` (403) | prints `null`, returns **0** |
+| empty body (transport failure) | prints nothing, returns **0** |
+
+A read-only PAT — the first thing the setup section tells you to get right —
+therefore returns success from every mutation. In the bulk loop below that is
+worse than a crash: `|| break` never fires, `null` lands in the resume file, and
+a re-run skips by title and leaves cards that were never created recorded as
+created. So check the status code, and check that `.data` is present and
+non-null.
 
 ## Reading
 
@@ -210,10 +230,16 @@ jq -c '.[]' cards.json | while read -r card; do
     '{query:"mutation($p:ID!,$t:String!,$b:String!){addProjectV2DraftIssue(input:{projectId:$p,title:$t,body:$b}){projectItem{id}}}",variables:{p:$p,t:$t,b:$b}}' \
     | gql | jq -r '.addProjectV2DraftIssue.projectItem.id') || break
   printf '%s\t%s\n' "$title" "$id" >> created.tsv
-  sleep 0.2
+  sleep 0.75
 done
 wc -l < created.tsv
 ```
+
+**The sleep is a rate limit, not politeness.** GitHub's content-creation
+secondary limit is 80 requests per minute and 500 per hour, returned as HTTP 403
+with a `Retry-After` header — so `sleep 0.2` (300/min) will trip it partway
+through a large migration. At `0.75` a 60-card run stays inside it. Where a run
+is larger than that, read `Retry-After` and back off rather than guessing.
 
 Set `Status` afterwards per target value — the MCP's `update_project_items`
 takes up to 50 items in one call and is the better tool for that half.

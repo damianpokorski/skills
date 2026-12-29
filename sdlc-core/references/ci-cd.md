@@ -16,7 +16,7 @@ the one usually missing, and it is the one that saves the most review.**
 
 | Layer | When | Behaviour |
 | --- | --- | --- |
-| **PostToolUse hook** | As a file is written | Formats it immediately. Never blocks |
+| **PostToolUse hook** | As a file is written | Formats it immediately — formatter only, no lint fixes. Never blocks |
 | **pre-commit hook** | At `git commit` | Formats staged files and re-stages them |
 | **CI** | On push and PR | `biome ci .` — non-mutating, fails the build |
 
@@ -34,7 +34,7 @@ not a personal preference:
         "hooks": [
           {
             "type": "command",
-            "command": "jq -r '.tool_input.file_path' | { read -r f; export PATH=\"./node_modules/.bin:$PATH\"; biome check --write --files-ignore-unknown=true \"$f\"; } 2>/dev/null || true",
+            "command": "jq -r '.tool_input.file_path' | { read -r f; \"${CLAUDE_PROJECT_DIR:-.}/node_modules/.bin/biome\" format --write --files-ignore-unknown=true \"$f\"; } || true",
             "statusMessage": "Formatting with Biome..."
           }
         ]
@@ -59,14 +59,29 @@ not a personal preference:
 
 Four details in that command are load-bearing:
 
+- **`format`, not `check`.** `biome check --write` applies safe **lint fixes and
+  import sorting** as well as formatting, so it rewrites the code the model just
+  wrote — `let x = 1` becomes `const x = 1` — after the write returned. That
+  leaves the model's view of the file stale, so the next edit against remembered
+  text fails or lands in the wrong place. A lint fix is a reviewable change, not
+  a write-time one. Keep it at the pre-commit and CI layers.
 - **`--files-ignore-unknown=true`** — a write to a `.md`, `.yaml` or anything
   Biome does not handle passes through instead of erroring.
-- **`export PATH="./node_modules/.bin:$PATH"`** — runs the repo's pinned Biome,
-  not whatever is installed globally. A different version reformats differently.
-- **`2>/dev/null || true`** — never blocks a write. A formatter that can fail a
-  file edit is worse than no formatter.
-- **`jq -r … | { read -r f; … "$f"; }`** — the quoted variable form. Piping into
-  unquoted `xargs` splits on spaces and silently skips any path containing one.
+- **An absolute path to the binary**, not a relative directory on `PATH`.
+  `export PATH="./node_modules/.bin:$PATH"` resolves against the hook's working
+  directory, so it silently falls back to a global Biome — a different version
+  reformats differently — and a relative `PATH` entry is an execution vector in
+  any tree whose cwd you do not control. `bunx --bun biome` is the other correct
+  answer where the binary's location varies.
+- **`|| true` and nothing more.** Never block a write; a formatter that can fail
+  an edit is worse than no formatter. But **don't add `2>/dev/null`** — it
+  discards the warnings Biome prints about the file, which is the one signal that
+  the write needs attention.
+
+`jq -r … | { read -r f; … "$f"; }` is the quoted-variable form, which beats
+piping into unquoted `xargs`. Note it is not complete protection: under the
+default `IFS`, `read -r` still strips leading and trailing whitespace from the
+path.
 
 Where a project's formatter is not Biome, swap the command and keep the shape.
 
@@ -118,7 +133,7 @@ Two repo-level settings that are easy to omit and worth having:
 tests. Below that the build fails.
 
 A project may waive the gate, but waiving it is a recorded deviation rather
-than the norm. See the deviation list in `references/repo-structure.md`.
+than the norm. See the deviation list in `repo-structure.md`.
 
 Five things about doing it well rather than performatively:
 
@@ -143,7 +158,7 @@ Five things about doing it well rather than performatively:
 - **Don't chase the last twenty points with assertion-free tests.** A test that
   executes a line without asserting anything about it raises coverage and lowers
   the suite's value. If a module is hard to cover, that is usually a seam
-  problem — see `references/style.md` on putting logic where it is testable.
+  problem — see `style.md` on putting logic where it is testable.
 - **Exempt what genuinely cannot be covered**, by excluding it in config with a
   comment saying why. Generated files, platform adapters that need real
   hardware, and a thin entry point all qualify. An exclusion with a reason is

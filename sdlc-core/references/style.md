@@ -68,14 +68,14 @@ diff buries whatever real change rode along with it.
 
 **Formatting is enforced at three points, not one** — a `PostToolUse` hook as
 files are written, the pre-commit hook over staged files, then `biome ci .` in
-CI. `references/ci-cd.md` has the hook to copy and why the write-time layer is
+CI. `ci-cd.md` has the hook to copy and why the write-time layer is
 the one that actually saves review. A repo with only the last two surfaces
 formatting churn at commit time.
 
 Three rules about the config itself:
 
 - **Biome is the only linter and the only formatter.** Not a style preference —
-  see `references/stack.md` for what happened when a second one was running.
+  see `stack.md` for what happened when a second one was running.
 - **Enable Biome's VCS integration** (`vcs.enabled`, `useIgnoreFile: true`) so
   it respects `.gitignore` rather than a hand-maintained parallel ignore list.
 - **Framework files may disable a few rules.** Svelte and Vue components
@@ -160,11 +160,11 @@ New error types extend the base and get registered.
 - **Cover the guard clauses**, not just the happy path. Not exhaustively.
 - Don't over-invest on mocking: nothing beyond the test runner's own `mock` /
   `spyOn`.
-- **Coverage is gated at 80% per workspace.** See `references/ci-cd.md` for the
+- **Coverage is gated at 80% per workspace.** See `ci-cd.md` for the
   per-file versus aggregate trap. A project may waive it, as a recorded
   deviation.
 - `bun test ./src --isolate` — both the explicit path and the flag are
-  load-bearing. See `references/stack.md`.
+  load-bearing. See `stack.md`.
 
 ### Frontend
 
@@ -191,7 +191,7 @@ New error types extend the base and get registered.
 - **Accessibility is not a separate pass.** Interactive primitives carry a label
   and a role; tests query by role and label, never by test id. WCAG 2.2 AA is
   the floor for every visual surface — thresholds, target sizes and what
-  enforces them are in `references/targets.md`.
+  enforces them are in `targets.md`.
 
 ### Prose and naming
 

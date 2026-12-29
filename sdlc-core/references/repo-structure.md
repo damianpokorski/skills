@@ -116,7 +116,7 @@ docs/data-model.md       entities, payloads, write paths — where storage is no
 biome.json               the only linter/formatter config
 commitlint.config.js     @commitlint/config-conventional
 mise.toml                tool version pins, the single source of truth
-.releaserc.json          semantic-release
+.releaserc.json          semantic-release — pin "preset": "conventionalcommits"
 Dockerfile               multi-stage base → deps → builder → runtime
 .github/workflows/       ci.yml, release.yml — actions pinned to commit SHAs
 ```
@@ -127,7 +127,7 @@ copy cited as authority, so it is the one that must not go stale.
 
 The audience table, what each document never holds, and the rule that **README
 is not for developers** are in
-[`references/documentation.md`](documentation.md). `repo-review` checks a repo
+[`documentation.md`](documentation.md). `repo-review` checks a repo
 against it.
 
 ## The SDLC block in CLAUDE.md
@@ -222,9 +222,10 @@ this explicitly so a tool's default can't shift under you" is not refuted by
 repos having left it implicit. So ask which it is first: did someone decide, or
 did nobody?
 
-A worked example: several repos leave most Biome formatter options unset. That is
-not evidence the recommendation is wrong — it is the same unaddressed exposure
-repeated, which is a finding against those repos, not against the reference.
+A worked example: leaving most Biome formatter options unset is common, and it
+is not evidence the recommendation is wrong. It is the same unaddressed exposure
+repeated, which is a finding against each repo carrying it rather than against
+the reference.
 
 **Also check the claim itself before relying on it.** Any sentence here
 asserting that repos share a convention is worth grepping first. One such claim
@@ -252,7 +253,7 @@ rather than repeat. If no, it stays — and is the reason CLAUDE.md exists.
 ## What does not go in the repo
 
 - **`TODO.md`, or a markdown checklist under any other name.** The backlog is a
-  board. See `references/stack.md`.
+  board. See `stack.md`.
 - **A `.tickets/` directory, phase folders, or a progress log.** In-flight steps
   are a session todo list; the permanent record is the card body plus the commit
   history.

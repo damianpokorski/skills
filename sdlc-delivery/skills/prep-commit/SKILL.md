@@ -41,14 +41,29 @@ Don't commit around a known finding and leave the fix as follow-up.
 
 ## Division of labour
 
-The hooks and the gate already cover the mechanical half: a `pre-commit` hook
-running the formatter over staged files, a `commit-msg` hook running commitlint,
-and the standing type/test scripts. **Don't re-run or re-implement those.** If
-the owner wants one double-checked, point at the actual command rather than
-running it inside this skill.
+The hooks already cover part of the mechanical half: a `pre-commit` hook running
+the formatter over staged files, and a `commit-msg` hook running commitlint.
+**Don't re-run or re-implement either of those** — point at the actual command if
+the owner wants one double-checked.
 
-What this skill adds is the part no tool can do: reading the diff the way a
-reviewer would, then drafting a message that fits it.
+**The gate is different: re-running it is the point of this skill.** It is the
+one check in the close that is independent of whatever the build already
+believed, which is why Step 1 runs it and why `card-contract` says a finding here
+can invalidate done items that already looked settled.
+
+What this skill adds on top is the part no tool can do: reading the diff the way
+a reviewer would, then drafting a message that fits it.
+
+### What blocks and what is advisory
+
+One rule, because "advisory" and "the card is not done" are different
+instructions and both appear below:
+
+- **Blocking:** a gate failure, an index that does not match the working tree,
+  and the four mechanical conventions (attribution, emoji, a hand-bumped
+  `version`, a new or edited `CHANGELOG.md`). Say so and stop.
+- **Advisory:** every other convention finding. List it, don't silently rewrite
+  it, and let the owner decide.
 
 ## The two constraints that make a message wrong
 
@@ -86,6 +101,21 @@ these commits on every push to the release branch:
 | `fix:` / `perf:` | patch |
 | `feat!:` or a `BREAKING CHANGE:` footer | major |
 | everything else | none |
+
+**That table is only true if the preset is pinned.** Verified against
+`conventional-changelog-angular@8.3.1`, which is
+`@semantic-release/commit-analyzer`'s **default**: its `headerPattern` is
+`/^(\w*)(?:\((.*)\))?: (.*)$/` and it carries no `breakingHeaderPattern`. `!`
+is not `\w`, so `feat!: thing` parses with **no type at all** and cuts **no
+release** — not a major downgraded to a minor, nothing. `feat(api)!:` and
+`fix!:` behave the same. Only the `BREAKING CHANGE:` footer form yields a major.
+
+commitlint **accepts** `feat!:`, so both hooks go green and the failure is
+silent until someone notices no version was published.
+
+So `.releaserc.json` carries `"preset": "conventionalcommits"`, which is the
+parser commitlint already uses — the two must agree. Where a project is on the
+angular default instead, draft the footer form and never `!`.
 
 So `chore:` versus `fix:` is a versioning decision, not a style one. **Say which
 of the proposed commits will cut a release and at what level** — and if none
@@ -169,7 +199,7 @@ most and are worth checking from memory:
 
 This step is advisory. Flag what looks off; don't silently rewrite it.
 
-**Two of those are token-shaped and the rest are not**, so they want different
+**Some of those are token-shaped and the rest are not**, so they want different
 methods:
 
 - **Grep is right** for debug logging, a `version` bump, a `CHANGELOG.md`, an

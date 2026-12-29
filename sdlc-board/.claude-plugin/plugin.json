@@ -1,7 +1,7 @@
 {
   "name": "sdlc-board",
   "description": "GitHub Projects v2 mechanics for reading and writing a board: which MCP calls work, which don't, and runnable curl recipes for the gaps.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": { "name": "Damian Pokorski", "url": "https://github.com/damianpokorski" },
   "repository": "https://github.com/damianpokorski/skills",
   "license": "MIT"

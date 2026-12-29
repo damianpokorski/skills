@@ -228,7 +228,7 @@ Then the documents:
 ### 6. CLAUDE.md against the shared practices
 
 A separate pass from the one above, and the one most likely to be skipped
-because CLAUDE.md reads fine on its own. Two questions:
+because CLAUDE.md reads fine on its own. The questions, in order:
 
 **Does it carry the SDLC block?** `references/repo-structure.md` has the exact
 text. Without it, a session that triggers no skill never learns

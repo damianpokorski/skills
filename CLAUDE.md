@@ -65,12 +65,27 @@ This rule has already been broken once after being corrected, so grep before
 committing:
 
 ```sh
-grep -rniE '\b(one|two|three|four|five|[0-9]+) (of (the )?(four|five) )?repos\b|none of these repos|a single repo' \
+grep -rniE '\b(one|two|three|four|five|[0-9]+|several|most|many|every|all|few|more than one) (of (the )?(four|five) )?(repo|repos|project|projects)\b|none of these repos' \
   --include='*.md' sdlc-* README.md
 ```
 
-It should return nothing. The three quoted examples in the paragraph above are
-in this file, which the grep deliberately does not search — so any hit is real.
+**It over-matches on purpose. Read every hit; do not trust the exit code.** A
+narrower pattern that counted only numbers returned clean while "several repos
+leave most formatter options unset" sat in a reference file — a check cheaper
+than the claim it was checking, which is exactly the failure
+`references/verification.md` describes. Widening it costs a dozen lines to read
+and removes the false all-clear.
+
+What a reader has to decide per hit:
+
+- **A census is the violation.** "Several repos leave this unset" is a factual
+  claim about a fleet nobody re-surveyed. It reads as evidence and goes stale in
+  silence.
+- **A normative statement is fine.** "Every repo on these practices carries this"
+  prescribes rather than reports, so it cannot go stale.
+- **An anonymised worked example is fine**, and is often the most valuable thing
+  on the page: "one repo's index still held an example config from before the
+  rename" is a lesson, not a survey.
 
 **Write to ISO 24495-1:2023.** Every file here is read by someone who then has
 to act, so plain language is a correctness property, not a preference. The

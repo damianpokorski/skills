@@ -239,7 +239,7 @@ The order, and it matters:
    convention review are the parts that catch what the gate can't, and they only
    happen if the skill actually runs.
 3. **If it surfaced anything, the card is not done.** Fix it, then re-run the
-   gate and and re-check the affected done items before trying again.
+   gate and re-check the affected done items before trying again.
    Don't commit a tree with a known finding and file the fix as a follow-up.
    Closing that loop is the whole reason this sequence exists.
 4. **Commit, with explicit paths.** Never `git add -A`, never `git add .`,

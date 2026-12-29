@@ -100,6 +100,50 @@ Rank the files by likelihood and read in batches, reporting after each, rather
 than sampling across all of them. A complete answer about half the files beats a
 partial answer about all of them, because the first one's boundary is visible.
 
+## Your machine is not a clean checkout
+
+A check can pass locally because of state your machine accumulated and a fresh
+checkout does not have. The check is real, the result is real, and it still
+tells you nothing about whether CI will go green.
+
+The state is usually something created by hand during development and never
+written into a script: a directory, a generated file, an installed tool, an
+environment variable, a cached artifact. It works every time locally, because
+it exists every time locally.
+
+A worked example. A parity check compiled components into a directory the build
+script wrote to but never created — it had been made by hand, once, months of
+session-time earlier. Every local run passed. The first CI run failed on
+`ENOENT`, because a clean checkout has no such directory. The fix was one
+`mkdirSync(..., { recursive: true })`; the cost was a red pipeline that someone
+else had to read.
+
+**So verify from a clean tree before claiming a pipeline works.** A clean tree
+means *tracked content at a committed state* — untracked files that no script
+reproduces are the defect being hunted, so a recipe that copies them has
+verified nothing. Use a worktree rather than a `tar` copy:
+
+```bash
+tmp=$(mktemp -d) && git worktree add --detach "$tmp" HEAD \
+  && cd "$tmp" && <install from lockfile> && <each gate task, in CI's order>
+# clean up: git worktree remove "$tmp"
+```
+
+Three reasons this shape and not a copy. It carries no untracked state, which is
+the whole point. It keeps `.git`, so `--changed`, lint-staged, any
+regenerate-and-diff drift check and `release:dry` behave as they do in CI. And it
+cannot extract over the source: a `cd` to an unset variable **succeeds in zsh**
+and leaves you in the working tree, which turns a verification into an
+overwrite.
+
+That same run found a second failure in the same change — an unsorted import
+that the local gate had not seen because the file was formatted after the last
+local gate run and before the commit. One clean run caught both.
+
+**The general form: a check inherits every assumption its environment makes.**
+Ask what the environment is providing that the claim does not mention, and
+remove it before trusting the result.
+
 ## Looking is a verification method
 
 For anything that renders, **rendering it and looking is the only check that

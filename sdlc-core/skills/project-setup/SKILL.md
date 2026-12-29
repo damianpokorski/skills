@@ -118,11 +118,24 @@ than assumed from the config file:
 1. The gate command passes.
 2. The commit hook actually rejects a malformed message —
    `echo 'bogus: no such type' | bunx commitlint`.
-3. `release:dry` classifies the history the way you expect.
+3. `release:dry` classifies the history the way you expect — **including a
+   breaking change.** Put a `feat!:` commit through it and confirm it reports a
+   major. Under semantic-release's default preset it reports nothing at all, so
+   this step is what catches an unpinned `preset`. See `prep-commit`.
 
-A pipeline is not set up until CI has failed once on purpose. Push a deliberate
-lint error or a coverage drop on a throwaway branch and confirm the job goes
-red. A workflow nobody has seen fail is a workflow nobody knows is wired up.
+A pipeline is not set up until CI has failed once on purpose — but **the agent
+does not push**, here or anywhere, so this step belongs to the owner. Hand over
+the two commands and ask them to run it:
+
+```bash
+git switch -c ci-smoke-test && echo 'let x=1' >> <a linted file> \
+  && git commit -am 'test: deliberate lint failure' && git push -u origin ci-smoke-test
+```
+
+Then confirm the job went red, and record the outcome in the profile as
+`CI observed failing: yes | no`. A workflow nobody has seen fail is a workflow
+nobody knows is wired up — and a profile claiming a pipeline nobody has watched
+is the same problem one level up.
 
 ## Part 2 — Write the project profile
 

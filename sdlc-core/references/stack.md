@@ -81,7 +81,7 @@ hand-rolled every component against the tokens.
 
 ### Formatting choices
 
-Indentation and quote style. See `references/style.md` — the recommendation is
+Indentation and quote style. See `style.md` — the recommendation is
 there, and so is the reason an unrecorded deviation propagates.
 
 ### Migration regime
@@ -97,7 +97,7 @@ impact against it, so a wrong answer here mis-prices every feature.
 | **Versioned migrations** | An ordered, numbered set applied in sequence, with the applied version recorded | Nothing, at the cost of real ceremony |
 | **Append-only event log** | Nothing is updated in place; a change is a new event, and read models are rebuilt from the log | Needing to *remove* history — a delete is a tombstone event, not a deletion |
 
-Most projects use one of the first two. **"Defaults only" is a trap worth
+The first two cover the common cases. **"Defaults only" is a trap worth
 naming.** It is genuinely free until the first rename — at which point no
 mechanism exists, and someone invents one under pressure. Deciding up front that
 transforms are allowed costs nothing and removes that moment.
@@ -138,9 +138,9 @@ get rewritten, and fails on a real file nobody has edited since. If presence on
 disk matters, it is a migration, not a default.
 
 **Backlog on a board, not in a file.** A `TODO.md` becomes stale the moment work
-starts happening anywhere else. Every project on these practices migrated its
-checklist onto a board card-for-card and deleted the file. Don't recreate it,
-and don't park follow-up work in a markdown checklist under a different name.
+starts happening anywhere else. Migrate any such checklist onto a board
+card-for-card and delete the file. Don't recreate it, and don't park follow-up
+work in a markdown checklist under a different name.
 
 ## How a difference gets classified
 

@@ -136,7 +136,7 @@ them before handing over; `feature-work` and `batch-work` check them before
 starting.
 
 1. **`Open questions` is empty or absent.** Nothing is awaiting an answer. This
-   is the item the other nine mostly reduce to.
+   is the item the rest of the list mostly reduces to.
 2. **Nothing in the card is undesigned.** No section depends on a shape that
    does not exist yet. A card whose title implies a design nobody has drawn is
    the most expensive kind of not-ready, because it looks finished.
