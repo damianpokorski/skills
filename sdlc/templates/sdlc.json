@@ -1,0 +1,16 @@
+{
+  "$comment": "Per-repo configuration for the sdlc tool. Copy to .claude/sdlc.json. Every key is optional.",
+  "disable": {
+    "C009": "D-14 \u2014 contrast is asserted by the token tests, not per card",
+    "D013": "D-10 \u2014 dev-only dependencies; no Dependabot"
+  },
+  "aliases": {
+    "Commands": {
+      "The gate": "Check (full)"
+    }
+  },
+  "templates": ".claude/sdlc/templates",
+  "legacy": {
+    "decisions": false
+  }
+}

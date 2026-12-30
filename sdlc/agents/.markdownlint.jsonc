@@ -1,0 +1,5 @@
+{
+  // An agent definition is frontmatter plus a system prompt, not a document.
+  "extends": "../../.markdownlint.jsonc",
+  "MD041": false
+}

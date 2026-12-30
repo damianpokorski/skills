@@ -1,0 +1,7 @@
+#!/usr/bin/env bun
+// The sdlc tool: the checks the SDLC skills used to describe in prose.
+// On PATH while the sdlc plugin is enabled; otherwise run it as
+// ${CLAUDE_PLUGIN_ROOT}/bin/sdlc.
+import { main } from "../cli/main.ts"
+
+process.exit(await main(process.argv.slice(2)))

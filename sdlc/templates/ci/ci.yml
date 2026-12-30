@@ -1,0 +1,72 @@
+# The pipeline shape from references/ci-cd.md, as a file to copy. One
+# sequential job; every step is a command a developer can run locally by the
+# same name. Replace <...> and pin every action to a commit SHA (the version
+# as the trailing comment) before the first push.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read # elevate per job, never globally
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true # CI only; a release workflow sets this false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # the default is six hours
+    steps:
+      - uses: actions/checkout@<sha> # vN.N.N
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@<sha> # vN.N.N; installs exactly the versions mise.toml pins
+        with:
+          install: true
+          cache: true
+
+      - name: Version drift
+        run: scripts/check-versions.sh # packageManager, Dockerfile base image, this workflow's runtime, all against mise.toml
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Types
+        run: bun run check-types
+
+      - name: Lint and format (non-mutating)
+        run: biome ci . --error-on-warnings
+
+      - name: Unit tests with the coverage gate
+        run: bun test ./src --isolate --coverage # coverageThreshold lives in bunfig.toml
+
+      - name: Drift checks for generated, committed output
+        run: bun run generate && git diff --exit-code
+
+      - name: Build
+        run: bun run build
+
+      - name: Dependency audit
+        run: bun audit # a known CVE in a transitive dependency is the commonest way one arrives
+
+      - name: E2E and visual regression
+        run: bunx playwright install --with-deps && bun run test:e2e
+      - uses: actions/upload-artifact@<sha> # vN.N.N
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+
+      - name: Container smoke test
+        run: |
+          docker build -t app:ci .
+          cid=$(docker run -d -p 8080:8080 app:ci)
+          for i in $(seq 1 30); do curl -fsS http://localhost:8080/health && ok=1 && break; sleep 1; done
+          docker rm -f "$cid"
+          [ "${ok:-}" = 1 ]

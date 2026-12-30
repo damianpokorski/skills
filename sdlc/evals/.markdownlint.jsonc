@@ -1,0 +1,6 @@
+{
+  // Eval prompts and graders are fragments read by the eval runner.
+  "extends": "../../.markdownlint.jsonc",
+  "MD041": false,
+  "MD013": false
+}

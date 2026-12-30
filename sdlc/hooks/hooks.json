@@ -1,0 +1,41 @@
+{
+  "description": "Enforces the two rules the SDLC skills otherwise state in prose: git operations that are never permitted are denied before they run, and a written file is formatted as it lands.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/git-guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/format-on-write.sh",
+            "timeout": 30,
+            "statusMessage": "Formatting with the project's formatter..."
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/session-path.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

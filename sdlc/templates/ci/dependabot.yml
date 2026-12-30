@@ -1,0 +1,28 @@
+# From references/ci-cd.md. Every decision here is doing work: github-actions
+# is covered because pinned SHAs do not update themselves; minor and patch are
+# grouped so one PR can auto-merge once CI passes; majors are deliberately not
+# grouped so each breaking bump gets its own PR to eyeball; the cooldown holds
+# a release for a few days; the prefix is `fix` where a bump changes shipped
+# behaviour, because `chore(deps):` cuts no release.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule: { interval: "weekly" }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "ci" }
+    groups:
+      actions-minor-patch: { update-types: ["minor", "patch"] }
+      # no actions-major group: one PR per major
+
+  - package-ecosystem: "bun" # or npm, pnpm, cargo, pip
+    directory: "/"
+    schedule: { interval: "weekly" }
+    cooldown: { default-days: 5 }
+    open-pull-requests-limit: 5 # the group PR counts against this; leave room for majors
+    commit-message: { prefix: "fix", prefix-development: "chore", include: "scope" }
+    groups:
+      deps-minor-patch: { update-types: ["minor", "patch"] }
+      # no deps-major group: one PR per major
+    # ignore:
+    #   - dependency-name: "example"  # why, and what to do instead

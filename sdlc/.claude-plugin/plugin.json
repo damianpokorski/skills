@@ -1,0 +1,12 @@
+{
+  "name": "sdlc",
+  "description": "The shared software-development-lifecycle practice as one plugin: twelve skills (project setup, decision log, repo review, card contract, feature definition, feature work, batch work, prototype, prep commit, project board, design system, visual review), the sdlc tool (profile, card and decisions lints, doctor, board, gate, commit checks, clean verify), the git guard and format-on-write hooks, a verifier agent, and the templates every skill fills.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Damian Pokorski",
+    "url": "https://github.com/damianpokorski"
+  },
+  "repository": "https://github.com/damianpokorski/skills",
+  "license": "MIT",
+  "hooks": "./hooks/hooks.json"
+}

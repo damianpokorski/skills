@@ -1,0 +1,7 @@
+{
+  // Templates are fragments pasted into other documents: no first-line heading,
+  // and placeholder lines run long by design.
+  "extends": "../../.markdownlint.jsonc",
+  "MD041": false,
+  "MD013": false
+}
