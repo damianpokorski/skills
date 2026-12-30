@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="How the sdlc plugin takes an idea to a drafted commit: where the engineer decides, where the board is written, which gates run, what the repository defines and what comes out.">
+<meta name="color-scheme" content="light dark">
+<title>The sdlc Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --paper: #f6f5f1; --paper-2: #efede7; --ink: #1e2228; --ink-2: #4a5059; --ink-3: #7a8089; --line: #d9d6cd;
+    --dev: #b7791f; --dev-soft: #f5e9d2; --board: #2b6cb0; --board-soft: #dbe7f6; --gate: #2f855a; --gate-soft: #d8eee1;
+    --def: #6b46c1; --def-soft: #e6dff6; --out: #1e2228; --out-soft: #e3e1db; --focus: #2b6cb0;
+    --serif: "Source Serif 4", Georgia, "Times New Roman", serif; --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #16181c; --paper-2: #1f2228; --ink: #e8e6e0; --ink-2: #b3b0a8; --ink-3: #8a8780; --line: #333841;
+      --dev: #e0a93f; --dev-soft: #3a2f16; --board: #6aa5e8; --board-soft: #1b2b3f; --gate: #5fbf8a; --gate-soft: #173224;
+      --def: #ab8ff0; --def-soft: #2a2140; --out: #e8e6e0; --out-soft: #2a2d33; --focus: #6aa5e8;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #16181c; --paper-2: #1f2228; --ink: #e8e6e0; --ink-2: #b3b0a8; --ink-3: #8a8780; --line: #333841;
+    --dev: #e0a93f; --dev-soft: #3a2f16; --board: #6aa5e8; --board-soft: #1b2b3f; --gate: #5fbf8a; --gate-soft: #173224;
+    --def: #ab8ff0; --def-soft: #2a2140; --out: #e8e6e0; --out-soft: #2a2d33; --focus: #6aa5e8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); padding-block: 0 48px; padding-inline: 16px; }
+  a { color: var(--board); }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header.top { padding-block: 40px 24px; border-bottom: 1px solid var(--line); }
+  .eyebrow { font: 500 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 12px; }
+  h1 { font: 500 clamp(30px, 4.5vw, 44px)/1.1 var(--serif); margin: 0 0 14px; text-wrap: balance; letter-spacing: -.01em; }
+  .lede { max-width: 66ch; color: var(--ink-2); margin: 0; font-size: 16px; }
+  h2 { font: 600 clamp(20px, 2.6vw, 26px)/1.2 var(--serif); margin: 0 0 8px; text-wrap: balance; }
+  h3 { font: 600 15px/1.3 var(--sans); margin: 0 0 6px; }
+  section { padding-block: 32px; border-bottom: 1px solid var(--line); }
+  section:last-of-type { border-bottom: 0; }
+  .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 18px; }
+  .section-head p { margin: 0; color: var(--ink-2); max-width: 70ch; }
+
+  /* legend / filters */
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--paper-2); color: var(--ink); border-radius: 999px; padding: 6px 12px 6px 8px; font: 500 13px/1 var(--sans); cursor: pointer; }
+  .chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .chip[aria-pressed="true"] { border-color: var(--c); background: var(--c-soft); }
+  .chip:focus-visible, .stage:focus-visible, .branch:focus-visible, .tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .legend-note { color: var(--ink-3); font-size: 13px; margin: 10px 0 0; }
+
+  /* flow */
+  .flow-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  @media (max-width: 860px) { .flow-grid { grid-template-columns: 1fr; } .detail { position: static !important; } }
+  .flow { position: relative; display: flex; flex-direction: column; gap: 10px; }
+  .flow::before { content: ""; position: absolute; left: 21px; top: 24px; bottom: 24px; width: 2px; background: var(--line); }
+  .stage { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; text-align: left; width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); color: inherit; padding: 12px 14px 12px 0; cursor: pointer; font: inherit; }
+  .stage[aria-selected="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+  .stage.dim { opacity: .45; }
+  .stage .node { width: 44px; display: flex; justify-content: center; padding-top: 2px; }
+  .stage .node span { width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink-3); display: block; }
+  .stage.gate-node .node span { border-radius: 3px; transform: rotate(45deg); border-color: var(--gate); }
+  .stage.dev-node .node span { border-color: var(--dev); }
+  .stage.out-node .node span { border-color: var(--out); background: var(--out); }
+  .stage .skill { font: 500 12px/1 var(--mono); color: var(--ink-3); margin: 0 0 4px; }
+  .stage .name { font: 600 16px/1.25 var(--sans); margin: 0 0 4px; }
+  .stage .sum { margin: 0; color: var(--ink-2); font-size: 14px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .badge { font: 500 11px/1 var(--sans); letter-spacing: .02em; padding: 4px 8px; border-radius: 4px; background: var(--c-soft); color: var(--c); border: 1px solid transparent; }
+  .badge.hit { border-color: var(--c); }
+  .branches { margin-top: 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .branch { text-align: left; border: 1px dashed var(--line); border-radius: 10px; background: transparent; padding: 12px 14px; cursor: pointer; color: inherit; font: inherit; }
+  .branch[aria-selected="true"] { border-style: solid; border-color: var(--ink); }
+  .branch.dim { opacity: .45; }
+  .branch .skill { font: 500 12px/1 var(--mono); color: var(--ink-3); margin: 0 0 4px; }
+  .branch .name { font: 600 15px/1.25 var(--sans); margin: 0 0 4px; }
+  .branch .sum { margin: 0; color: var(--ink-2); font-size: 13.5px; }
+  .branches-label { font: 500 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 26px 0 8px; }
+
+  /* detail panel */
+  .detail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2); padding: 20px 22px 22px; }
+  .detail .skill { font: 500 12px/1 var(--mono); color: var(--ink-3); margin: 0 0 6px; }
+  .detail h2 { margin-bottom: 6px; }
+  .detail .what { color: var(--ink-2); margin: 0 0 16px; }
+  .lane { border-top: 1px solid var(--line); padding: 12px 0 2px; }
+  .lane-h { display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--c); margin: 0 0 8px; }
+  .lane-h .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+  .lane ul { margin: 0; padding-left: 18px; }
+  .lane li { margin: 0 0 5px; }
+  .lane li:last-child { margin-bottom: 0; }
+  .lane.empty { color: var(--ink-3); font-size: 13.5px; }
+  code { font: 500 .92em var(--mono); background: var(--out-soft); padding: 1px 5px; border-radius: 4px; }
+  .lane code { background: var(--paper); }
+  .detail .files { color: var(--ink-3); font-size: 13px; margin: 14px 0 0; }
+
+  /* repository map */
+  .map { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .cell { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--paper-2); }
+  .cell h3 { display: flex; align-items: center; gap: 8px; }
+  .cell h3 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+  .cell ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; }
+  .cell li { margin-bottom: 4px; }
+  .cell p { margin: 0 0 8px; color: var(--ink-2); font-size: 14px; }
+
+  /* outputs */
+  .outs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .out { border-left: 3px solid var(--out); padding: 2px 0 2px 14px; }
+  .out h3 { margin-bottom: 4px; }
+  .out p { margin: 0; color: var(--ink-2); font-size: 14px; }
+
+  /* boundary table */
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 600 12px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .scroll { overflow-x: auto; }
+  footer { color: var(--ink-3); font-size: 13px; padding-top: 28px; }
+  @media (prefers-reduced-motion: no-preference) { .stage, .branch, .chip { transition: border-color .15s, opacity .15s, background .15s; } }
+  /* end-to-end diagram */
+  .diagram-scroll { overflow-x: auto; padding-bottom: 6px; }
+  .scroll-hint { display: none; color: var(--ink-3); font-size: 13px; margin: 0 0 8px; }
+  @media (max-width: 1180px) { .scroll-hint { display: block; } }
+  .diagram { position: relative; min-width: 1120px; display: grid; grid-template-columns: 132px repeat(4, minmax(230px, 1fr)); border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2); overflow: hidden; }
+  .ph { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .ph .t { font: 600 14px/1.2 var(--sans); margin: 0 0 3px; }
+  .ph .s { font: 400 12px/1.3 var(--sans); color: var(--ink-3); margin: 0; }
+  .ph.corner { border-left: 0; }
+  .ln { padding: 12px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 8px; font: 600 12px/1.3 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--c); }
+  .ln .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-top: 3px; flex: none; }
+  .dcell { padding: 12px 14px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; min-height: 64px; }
+  .last .ln, .last .dcell { border-bottom: 0; }
+  .n { position: relative; z-index: 1; border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: 7px; background: var(--paper); padding: 7px 10px; font: 400 12.5px/1.35 var(--sans); color: var(--ink); text-align: left; cursor: pointer; width: 100%; }
+  .n b { font: 500 12.5px/1.3 var(--mono); display: block; }
+  .n.skill { background: var(--c-soft); }
+  .n.skill b { color: var(--ink); }
+  .n.outside { border-style: dashed; background: transparent; color: var(--ink-2); }
+  .n[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .diagram.focused .n:not(.lit) { opacity: .35; }
+  .diagram.focused .n.lit { opacity: 1; }
+  .edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .edges > path { fill: none; stroke-width: 1.6; opacity: .75; stroke-linejoin: round; }
+  .edges > path.back { stroke-dasharray: 5 4; }
+  .diagram.focused .edges > path:not(.lit) { opacity: .1; }
+  .diagram.focused .edges > path.lit { opacity: 1; stroke-width: 2.2; }
+  .caption { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0 0; color: var(--ink-2); font-size: 14px; min-height: 24px; }
+  .caption .go { font: 500 13px/1 var(--sans); color: var(--board); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+  .caption .clear { font: 500 13px/1 var(--sans); color: var(--ink-3); background: none; border: 0; cursor: pointer; text-decoration: underline; padding: 0; }
+
+  /* skills by stage */
+  .stagegrp { margin-bottom: 26px; }
+  .stagegrp h3 { font: 600 16px/1.2 var(--sans); margin: 0 0 4px; }
+  .stagegrp .when { color: var(--ink-3); font-size: 13px; margin: 0 0 12px; }
+  .skrow { display: grid; grid-template-columns: 150px repeat(3, 1fr); gap: 10px 18px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .skrow:last-child { border-bottom: 1px solid var(--line); }
+  .skrow .nm { font: 500 13.5px/1.3 var(--mono); }
+  .skrow .nm small { display: block; font: 400 12px/1.3 var(--sans); color: var(--ink-3); margin-top: 4px; }
+  .skrow .k { font: 600 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); display: block; margin-bottom: 5px; }
+  .skrow p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+  .skhead { display: grid; grid-template-columns: 150px repeat(3, 1fr); gap: 18px; padding: 0 0 8px; }
+  .skhead span { font: 600 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  @media (max-width: 760px) { .skrow, .skhead { grid-template-columns: 1fr; } .skhead { display: none; } .skrow .k { display: block; } }
+  @media (min-width: 761px) { .skrow .k { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Shared software-development-lifecycle practice, one plugin</p>
+    <h1>From an idea to a drafted commit, with a human at every irreversible step</h1>
+    <p class="lede">Twelve skills carry the judgment, a tool carries the checks, hooks carry the prohibitions, templates carry the shapes. This page shows where the engineer decides, where the board is written, which gates run, what the repository defines, and what comes out the other end. Click a stage to open it; the legend filters by lane.</p>
+    <div class="legend" role="group" aria-label="Highlight a lane">
+      <button class="chip" type="button" data-lane="dev" style="--c: var(--dev); --c-soft: var(--dev-soft)" aria-pressed="false"><span class="dot"></span>Engineer decides</button>
+      <button class="chip" type="button" data-lane="board" style="--c: var(--board); --c-soft: var(--board-soft)" aria-pressed="false"><span class="dot"></span>Board is written</button>
+      <button class="chip" type="button" data-lane="gate" style="--c: var(--gate); --c-soft: var(--gate-soft)" aria-pressed="false"><span class="dot"></span>Gate or tool check</button>
+      <button class="chip" type="button" data-lane="def" style="--c: var(--def); --c-soft: var(--def-soft)" aria-pressed="false"><span class="dot"></span>Definition used</button>
+      <button class="chip" type="button" data-lane="out" style="--c: var(--out); --c-soft: var(--out-soft)" aria-pressed="false"><span class="dot"></span>Output</button>
+    </div>
+    <p class="legend-note" id="alt-link">Prefer a map? <a href="showcase.html">The neon flow map</a> lays the same journey over its four shared stores, with a guided tour.</p>
+    <p class="legend-note">A filter dims the stages that have nothing in that lane and outlines the matching badges. Diamonds are gates: nothing passes them on trust.</p>
+  </header>
+
+  <section id="diagram-section">
+    <div class="section-head">
+      <h2>End to end, by stage</h2>
+      <p>Four stages across, five lanes down. Setup happens once per repository; the other three repeat for every card. Click a node to see what connects to it, and to jump to its stage in the main path.</p>
+    </div>
+    <p class="scroll-hint">The diagram is wider than this screen and scrolls sideways.</p>
+    <div class="diagram-scroll">
+      <div class="diagram" id="diagram">
+        <svg class="edges" id="edges" aria-hidden="true"></svg>
+      </div>
+    </div>
+    <p class="caption" id="caption">Solid arrows are the forward path. Dashed arrows come back: a prototype promoted to a card, a review finding, a CI failure after the push.</p>
+  </section>
+
+  <section id="flow-section">
+    <div class="section-head">
+      <h2>The main path</h2>
+      <p>One card, start to finish. The chain stops at a local commit by design; pushing, pull requests, releases and deploys are the engineer's, under any commit authority.</p>
+    </div>
+    <div class="flow-grid">
+      <div>
+        <div class="flow" id="flow" role="tablist" aria-label="Stages of the main path"></div>
+        <p class="branches-label">Paths that join the main one</p>
+        <div class="branches" id="branches" role="tablist" aria-label="Side paths"></div>
+      </div>
+      <aside class="detail" id="detail" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section id="skills-section">
+    <div class="section-head">
+      <h2>The twelve skills, by stage</h2>
+      <p>What makes each one load, what it reads, and what it runs or writes. Three of them come back at more than one stage.</p>
+    </div>
+    <div id="skills"></div>
+  </section>
+
+  <section id="repo-section">
+    <div class="section-head">
+      <h2>What lives in the repository</h2>
+      <p>Five kinds of content, each with one home. A prohibition is a hook, a check is a tool subcommand, a shape is a template, data is a reference file, judgment is the skill body.</p>
+    </div>
+    <div class="map" id="map"></div>
+  </section>
+
+  <section id="boundary-section">
+    <div class="section-head">
+      <h2>Where the suite stops</h2>
+      <p>The engineer brings the intent, makes the decisions the skills surface, and owns everything past the last local commit.</p>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Inside the suite</th><th>Belongs to the engineer</th></tr></thead>
+        <tbody>
+          <tr><td>Turning a loose idea into a scoped card, with the questions asked out loud</td><td>Deciding what is worth building, and in what order</td></tr>
+          <tr><td>Grounding each question in what the code actually does</td><td>Answering them</td></tr>
+          <tr><td>Building a ready card, with the gate, the tests and the checks</td><td>Reviewing the diff</td></tr>
+          <tr><td>Drafting the commit and saying which type cuts a release</td><td>Running <code>git push</code>, opening the PR, merging, releasing, deploying</td></tr>
+          <tr><td>Consuming a design decision as a scoping input</td><td>Making the design decision</td></tr>
+          <tr><td>Recording what was built, found and settled</td><td>Judging whether it was worth building</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="outputs-section">
+    <div class="section-head">
+      <h2>What comes out</h2>
+      <p>Every output is a draft for a person to review, in a shape a template fixed, so the next reader knows what they are looking at.</p>
+    </div>
+    <div class="outs" id="outs"></div>
+    <footer>Built from the skills, templates and tool in the <code>sdlc</code> plugin. Field names, commands and rule codes on this page are the ones the files use.</footer>
+  </section>
+</div>
+
+<script>
+(function () {
+  const LANES = {
+    dev:   { label: "Engineer decides", c: "var(--dev)",   soft: "var(--dev-soft)" },
+    board: { label: "Board is written", c: "var(--board)", soft: "var(--board-soft)" },
+    gate:  { label: "Gate or tool check", c: "var(--gate)", soft: "var(--gate-soft)" },
+    def:   { label: "Definitions used", c: "var(--def)",   soft: "var(--def-soft)" },
+    out:   { label: "Output", c: "var(--out)",   soft: "var(--out-soft)" },
+  };
+
+  const STAGES = [
+    { id: "setup", skill: "project-setup", kind: "dev", name: "Set the repository up once",
+      sum: "Scaffold onto the stack, or describe an existing repo as it is, and write the profile every other skill reads.",
+      what: "The stack is mostly settled; the skill records what was chosen and why. The load-bearing output is <code>.claude/sdlc.md</code>: the gate command, the board coordinates, the decision-log path, the targets and the commit authority. Without it, a session guesses commands.",
+      dev: ["Which repository shape, and every deviation from the stack, each one a decision entry", "The three fields that change behaviour: <code>Commit authority</code>, <code>Visual surface</code>, <code>Decision log</code>", "Run the one-off CI smoke test; the agent never pushes"],
+      board: ["Reads the board's real fields and columns into the profile; writes nothing"],
+      gate: ["<code>sdlc gate</code> passes", "<code>sdlc commit-check</code> on a malformed message and on <code>feat!:</code>, which only reports a major when the release preset is pinned", "<code>sdlc profile lint</code> and <code>sdlc doctor</code> clean, or every finding a recorded decision"],
+      def: ["<code>templates/profile.md</code>, <code>templates/sdlc-block.md</code>, <code>templates/ci/*</code>", "<code>stack.md</code>, <code>repo-structure.md</code>, <code>style.md</code>, <code>ci-cd.md</code>, <code>targets.md</code>, <code>authority.md</code>"],
+      out: ["<code>.claude/sdlc.md</code>, imported into CLAUDE.md by its SDLC block", "A deviation list whose IDs resolve in the decision log"] },
+
+    { id: "idea", skill: "", kind: "dev", name: "An idea, a finding or a defect arrives",
+      sum: "“I want to build X”, a findings list from a review, a design handoff, or “X is broken”.",
+      what: "The input is an engineer's intent. A review produces its findings in one template so the next stage can read them; a defect arrives with a reproduction that becomes the first acceptance criterion.",
+      dev: ["What to build, and that it is worth building", "For a review finding: whether a difference was a choice or an accident"],
+      board: [], gate: [],
+      def: ["<code>templates/findings.md</code> when the input is a review"],
+      out: ["Nothing yet; the next stage turns it into a card"] },
+
+    { id: "scope", skill: "feature-definition", kind: "dev", name: "Scope it, in rounds",
+      sum: "Ground every question in the code, ask the whole frontier at once, wait, recompute. The engineer answers by number.",
+      what: "The skill fetches facts and carries the evidence into each question so the engineer can correct the premise, not only the answer. It works out what the change does to stored data first, because that prices everything else, then slices vertically and plays the result back before writing anything.",
+      dev: ["Every answer in every round, with a recommendation offered each time", "The scope boundary and the explicit out-of-scope list, confirmed not assumed", "Design direction and accessibility treatment where <code>Visual</code> is not <code>none</code>", "Whether to split, and which track: full, spike or <code>[Trivial]</code>", "Amendments to the decision log, agreed before anything cites the old version"],
+      board: ["Reads the board, including parked and <code>Done</code> columns, before asking anything", "<code>sdlc board create --title --body --status</code> once the card passes"],
+      gate: ["<code>sdlc card lint &lt;file&gt; --ready --title</code> before the card is created: numbered criteria, no placeholders, an empty <code>Open questions</code>, a migration criterion where data is structural or breaking, every cited decision resolving"],
+      def: ["<code>templates/card.md</code>, <code>spike-card.md</code>, <code>trivial-card.md</code>", "The definition of ready in <code>card-contract</code>", "<code>verification.md</code> for how to ground a question; <code>targets.md</code> for the accessibility numbers", "The decision log, read before the first question"],
+      out: ["A card on the board in a ready column, passing the definition of ready", "New or amended decision entries written at scoping time"] },
+
+    { id: "ready", skill: "card-contract", kind: "gate", name: "Definition of ready",
+      sum: "Workable without a single follow-up question. Nine items; six are a command, three are judgment.",
+      what: "A card is picked up only when every item holds. The mechanical six are <code>sdlc card lint --ready</code>; the judgment three are whether anything is undesigned, whether the out-of-scope list was confirmed rather than assumed, and whether a cited decision is about to be amended. A card that cannot be settled becomes a spike or is parked; it is never handed over with the question attached.",
+      dev: ["Grant the <code>[Trivial]</code> prefix, which exempts the criteria, the out-of-scope list and the data answer"],
+      board: [],
+      gate: ["<code>sdlc card lint --item &lt;PVTI_&gt; --ready</code> from the board, so the title's prefix is seen"],
+      def: ["<code>card-contract</code>, the one contract read from both ends"],
+      out: ["A go or a route back to scoping"] },
+
+    { id: "build", skill: "feature-work", kind: "dev", name: "Build it",
+      sum: "One question at the start, about git. Then the build, the hindsight pass, the verifier, the visual pass, the documentation.",
+      what: "Everything a build needs to decide was settled at scoping, so the only question asked is commit authority, once. The tree is checked before the first edit, the card is re-checked for readiness, the documentation that describes the area is read before it has to be updated. A hindsight pass re-reads the whole diff before the closing gate; a pivot that moved a seam hands the criteria to a fresh verifier that cannot inherit the builder's beliefs.",
+      dev: ["Step 0: may the agent commit for this work item? Only under <code>ask-per-item</code>; never asked under <code>read-only</code>", "A large pivot found by the hindsight pass", "A one-sentence answer where a card turns out not quite ready and the owner is present"],
+      board: ["Card to <code>In progress</code> where that column exists; otherwise a session todo list"],
+      gate: ["<code>sdlc gate --fast</code> before touching anything and as you go; <code>sdlc gate</code> once at the close, cached on the tree hash", "<code>sdlc card lint --item --ready</code> on entry", "The <code>verifier</code> agent re-verifies rewritten behavioural checks from the card, the diff and the gate command alone", "<code>sdlc clean-verify</code> where the change touches the build or generated output", "The git guard denies push, PR, tag, release, history rewrites and blanket staging whatever the answer to Step 0"],
+      def: ["The definition of done in <code>card-contract</code>", "<code>verification.md</code>: grep for tokens, read for language, run for behaviour, and make the check fail", "<code>documentation.md</code>: which page owes an update", "The repo's own CLAUDE.md, which wins on conflict"],
+      out: ["Working code built to the criteria and not past them", "Notes for <code>Found while building</code> and new decision entries"] },
+
+    { id: "visual", skill: "visual-review", kind: "gate", name: "Look at it, and operate it",
+      sum: "Every declared target, both themes, reduced motion, forced colours, and a frame at each focus stop. A rendering difference is a lead until the source confirms it.",
+      what: "A gate can hold contrast and structure and still cannot see a correct program drawing the wrong picture. The render matrix is one Playwright spec; the looking is the engineer's third mechanism behind token contrast tests and axe in the suite. Three Level A criteria are reachable only by pressing keys.",
+      dev: ["Agree the design intent the pass verifies against", "Decide each finding classed as needing a decision"],
+      board: [],
+      gate: ["Target size and contrast measured from computed styles, not the image", "Tab order, visible and unobscured focus, escape from every overlay"],
+      def: ["<code>targets.md</code> for tiers and thresholds", "<code>templates/visual-matrix.spec.ts</code>, <code>templates/findings.md</code>"],
+      out: ["In verify mode: a pass or fail cited in <code>Verified by</code>", "In audit mode: a findings list for scoping"] },
+
+    { id: "done", skill: "card-contract", kind: "gate", name: "Definition of done",
+      sum: "All ten hold, not most. The gate fresh over the whole change, every criterion observed true, nothing from out of scope crept back, documentation updated in this change.",
+      what: "Done here means drafted, checked and handed back, not shipped; CI runs on the push the engineer makes. The hindsight pass runs before the closing gate because a pivot rewrites what the gate checked. Three ways to satisfy every item and still be wrong are named: each step passed but never together, criteria ticked as tasks, a gap found at the close and left.",
+      dev: [],
+      board: [],
+      gate: ["<code>sdlc gate</code>, recorded against the tree so the close and the commit share one result", "Each criterion by a method the claim deserves, with the red-before and green-after observed"],
+      def: ["<code>card-contract</code>; the trivial track for a one-line card; a fix is a normal card with the reproduction as AC1"],
+      out: ["A card that may be recorded and moved"] },
+
+    { id: "commit", skill: "prep-commit", kind: "dev", name: "Prepare the commit",
+      sum: "Reconcile the index, group by concern, draft messages that pass commitlint and say which release they cut, emit one pasteable command.",
+      what: "A review gate, not a message generator. A finding here means the card is not done. The release-preset trap is checked by the tool: under semantic-release's default preset <code>feat!:</code> cuts no release at all. The command chain is quoted by a program, not remembered.",
+      dev: ["Which commits to go with; whether to fix an advisory finding first", "Under <code>read-only</code>: run the command yourself; under granted authority the agent runs it and reports the hashes"],
+      board: [],
+      gate: ["<code>sdlc gate</code> first, reusing the recorded pass on an unchanged tree", "Index reconciled against the working tree, so a deleted file is not resurrected", "<code>sdlc commit-check</code> per message; <code>sdlc commit-plan</code> for the chain, which refuses blanket paths", "Blocking: attribution, emoji, a hand-bumped version, a touched CHANGELOG"],
+      def: ["<code>style.md</code> Part 2, the conventions no linter checks, under the repo's CLAUDE.md"],
+      out: ["Local commits with explicit paths, or a drafted command for the engineer", "A stated release impact: major, minor, patch or none"] },
+
+    { id: "handoff", skill: "feature-work", kind: "out", name: "Record it and hand it back",
+      sum: "Append what shipped, what was settled, what was found and how each criterion was verified. Move the card. Report in one shape.",
+      what: "The card body is the only history, so the four closing sections are appended rather than written over. The closing report is for a reader who will review the diff rather than take it on trust: what was checked, how, and what was not.",
+      dev: ["Review the diff, push, open the PR, merge, release, deploy; CI runs now", "Review comments come back as a card amendment and re-enter the build"],
+      board: ["<code>sdlc board body put --append</code> with the closing sections", "<code>sdlc board set-status --status Done</code>"],
+      gate: ["<code>prep-commit</code> has run and found nothing, where anything is staged or committed"],
+      def: ["The closing sections of <code>templates/card.md</code>", "<code>templates/closing-report.md</code>"],
+      out: ["The card in <code>Done</code> with <code>Shipped as</code>, <code>Settled during the build</code>, <code>Found while building</code>, <code>Verified by</code>", "The closing report", "New cards for work that surfaced; new decision entries"] },
+  ];
+
+  const BRANCHES = [
+    { id: "batch", skill: "batch-work", name: "A subject, not a card",
+      sum: "Select the cards, front-run every decision in one round, build without interruption.",
+      what: "Building several cards is <code>feature-work</code> in a loop; what makes it hands-off is that every question that would have interrupted has been asked up front, including the ones no single card could settle: contradictions between cards, shared-surface collisions, the seam between two fully designed cards. A question that cannot be answered up front excludes its card rather than stalling the batch.",
+      dev: ["Confirm the selected set, and what was excluded", "Every front-run decision, in as few rounds as possible", "Commit disposition per card: unstaged, staged or committed; the same for all is offered first"],
+      board: ["<code>sdlc board items --grep</code> reads titles and bodies to find the subject", "Per card, what <code>feature-work</code> writes"],
+      gate: ["Readiness per card before the run; <code>sdlc gate</code> per card and once across the set; the group pass for seam defects"],
+      def: ["<code>card-contract</code>, closing several cards together", "<code>templates/closing-report.md</code>, one block per card and one for the group"],
+      out: ["Several cards done, each in its agreed git state, plus what halted and why"] },
+
+    { id: "prototype", skill: "prototype", name: "“I would have to see it”",
+      sum: "A throwaway against the real code, with no card and nothing committed, ended deliberately.",
+      what: "The sanctioned version of the shortcut people otherwise take off-process. A prototype may have open questions because answering them is its job. The write-up in a gitignored <code>.scratch/</code> entry comes before any code; the paths touched are listed at the end so a revert is one paste.",
+      dev: ["What question this answers, what “enough” looks like, what is deliberately fake", "How it ends: discard, promote to a card, or park"],
+      board: ["Reads the board briefly; never writes it"],
+      gate: ["<code>sdlc gate --fast</code>; anything visual looked at, narrowed and declared", "The git guard and <code>prep-commit</code> keep the draft out of any commit"],
+      def: ["<code>templates/scratch-entry.md</code>; the spike test in <code>card-contract</code>"],
+      out: ["An answer, written up; the code does not promote with it"] },
+
+    { id: "review", skill: "repo-review", name: "Review the repository as a project",
+      sum: "The tool produces the mechanical findings; the skill does the interview: deliberate, forced or inherited?",
+      what: "Not code review. <code>sdlc doctor</code> covers the profile, the decision log, second linters, Biome settings, hooks, the release preset, the scratch directory, checklists in markdown, workflows, Dependabot, the PR template, coverage, the SDLC block, README audience and local skills that duplicate shared ones. What remains is judgment, taken to the owner in one round.",
+      dev: ["Whether each difference from the stack was a choice or an accident", "Which local skills to delete, fold into the profile, or keep", "Which deviations belong in the shared reference instead"],
+      board: ["Reads the board's real fields; checks for abandoned cards; writes one-line cards for small findings"],
+      gate: ["<code>sdlc doctor --format findings</code>, <code>sdlc profile lint</code>, <code>sdlc decisions lint --verify</code>, <code>sdlc gate</code>"],
+      def: ["<code>templates/findings.md</code>; <code>authority.md</code>'s test of what belongs in CLAUDE.md; <code>stack.md</code>'s classification"],
+      out: ["A findings list with class, severity and destination; a proposed diff to CLAUDE.md; cards for scoping"] },
+
+    { id: "decisions", skill: "decision-log", name: "Settle it once",
+      sum: "A decision, a deliberate gap or a deviation gets an entry someone can cite; an idea goes on the board, never in the log.",
+      what: "The log earns its keep only if the next piece of work reads it and cites it. CLAUDE.md's deviation list is authoritative and exhaustive, the log holds the reasoning, the profile holds the operational fact; all three are written in the same change. Amendments keep the ID and say so.",
+      dev: ["Every decision and every amendment is the owner's call"],
+      board: [],
+      gate: ["<code>sdlc decisions lint</code>: IDs unique and sequential, every cited ID resolves, every deviation listed, open <code>VERIFY</code> markers"],
+      def: ["<code>templates/decision-entry.md</code>; <code>authority.md</code>"],
+      out: ["Entries with a status, a reason, what lost, and a revisit condition for a gap"] },
+
+    { id: "design", skill: "design-system", name: "Choose a system, then don't leave it",
+      sum: "Visual direction and component system decided separately and recorded; tokens over literals; a new need adds a token, not a hex value.",
+      what: "A design system is abandoned by a hundred small literals, not by a decision. The choice is a stack decision point recorded in the log; working within it means reading the token files before styling anything new and adding a token rather than a literal when the system lacks one.",
+      dev: ["The visual direction and the component system, two questions, with a rendered preview of the trade-off", "Any break of an existing rule"],
+      board: [],
+      gate: [],
+      def: ["<code>stack.md</code>'s five answers for direction and two for components; the profile's <code>Visual direction</code>, <code>Component system</code>, <code>Tokens</code>"],
+      out: ["A recorded choice, and styling that reads tokens"] },
+  ];
+
+  const MAP = [
+    { lane: "gate", title: "The tool: sdlc", intro: "Bun TypeScript, zero dependencies, on PATH while the plugin is enabled.", items: [
+      "<code>profile lint</code> and <code>profile migrate</code>: the profile against the template, aliases for old labels", "<code>card lint</code>: the card contract, from a file or from the board", "<code>decisions lint</code>: the log, cited IDs both ways, VERIFY markers",
+      "<code>doctor</code>: the mechanical half of a repo review, in the findings shape", "<code>gate</code>: the profile's gate once per tree state; <code>clean-verify</code>: the same in a detached worktree",
+      "<code>commit-check</code> and <code>commit-plan</code>: Conventional Commits, the release under each preset, the quoted command", "<code>board</code>: fields, items, create, set-status, body get and put, delete, bulk" ] },
+    { lane: "gate", title: "Hooks and the agent", intro: "Prohibitions the harness enforces; a verifier that cannot inherit the builder's beliefs.", items: [
+      "Git guard: denies push, PR, repo issue, tag, release, history rewrites, blanket staging, with the reason", "Format on write: the project's Biome, resolved the way the repo pins it, standing down when the repo runs its own",
+      "Session start: the tool on PATH", "<code>agents/verifier.md</code>: card body, diff and gate command in; per-criterion verdicts out" ] },
+    { lane: "def", title: "Templates", intro: "The shapes skills fill. The lints read their schema from these, so a repo that overrides one changes its own lint.", items: [
+      "<code>profile.md</code>, <code>sdlc-block.md</code>, <code>sdlc.json</code>", "<code>card.md</code>, <code>spike-card.md</code>, <code>trivial-card.md</code>", "<code>decision-entry.md</code>, <code>findings.md</code>, <code>closing-report.md</code>, <code>scratch-entry.md</code>",
+      "<code>ci/ci.yml</code>, <code>ci/dependabot.yml</code>, <code>ci/pull_request_template.md</code>, <code>visual-matrix.spec.ts</code>" ] },
+    { lane: "def", title: "Reference data", intro: "Tables, lists and thresholds, consulted rather than followed.", items: [
+      "<code>stack.md</code>: the preferred stack and the four per-project slots", "<code>authority.md</code>: who holds what; CLAUDE.md wins on conflict", "<code>repo-structure.md</code>, <code>style.md</code>, <code>ci-cd.md</code>, <code>documentation.md</code>",
+      "<code>targets.md</code>: viewport tiers and the WCAG 2.2 AA numbers", "<code>verification.md</code>: a check that cannot fail has verified nothing", "<code>tool-rules.md</code>: every rule code, generated from the source" ] },
+    { lane: "dev", title: "Per-repo configuration", intro: "A repo deviates here, never by editing the plugin.", items: [
+      "<code>.claude/sdlc.md</code>: the profile, imported into every session by CLAUDE.md", "<code>.claude/sdlc.json</code>: disable a rule with a decision ID, alias a label, override a template, flag a legacy log",
+      "CLAUDE.md's <code>Where this repo deviates</code> list; the repo's decision log", "<code>.claude/settings.json</code>: the deny list stays as the second layer behind the guard" ] },
+    { lane: "out", title: "Checks on the practice itself", intro: "The repository holds itself to the bar it sets.", items: [
+      "<code>mise run check</code>: prose rules, markdown and spelling, shell, tests, rule-doc currency, strict manifest validation", "Twenty eval cases: every skill triggers on its vocabulary; none fires on a plain programming question; the behaviours that matter hold",
+      "A decision log of its own, a profile of its own, an SDLC block that imports it" ] },
+  ];
+
+  const OUTS = [
+    { t: "A ready card", p: "Numbered, binary, independently checkable criteria; a confirmed out-of-scope list; the data class and its migration; no open question." },
+    { t: "Local commits or a drafted command", p: "Explicit paths, Conventional Commit messages that pass commitlint, the release each cuts stated. Never pushed." },
+    { t: "The card's record", p: "Shipped as, settled during the build, found while building, verified by: the method, the red before and the green after." },
+    { t: "A closing report", p: "Column, git state, gate result, what was verified and how, what was not checked, documentation touched, new cards, paths touched." },
+    { t: "Decision entries", p: "Status, the forcing constraint, what lost, a revisit condition for a gap, VERIFY where the behaviour is unconfirmed." },
+    { t: "A findings list", p: "Each finding with its method, evidence, class, severity and destination, so scoping can start from it." },
+  ];
+
+  const flow = document.getElementById("flow");
+  const branches = document.getElementById("branches");
+  const detail = document.getElementById("detail");
+  const chips = Array.from(document.querySelectorAll(".chip"));
+  let activeLane = null;
+  let selected = null;
+
+  function lanesOf(s) { return ["dev", "board", "gate", "def", "out"].filter(l => (s[l] || []).length); }
+
+  function badgeHtml(s) {
+    return lanesOf(s).map(l => `<span class="badge" data-lane="${l}" style="--c:${LANES[l].c};--c-soft:${LANES[l].soft}">${LANES[l].label}</span>`).join("");
+  }
+
+  function render() {
+    flow.innerHTML = STAGES.map(s => `
+      <button class="stage ${s.kind}-node" type="button" role="tab" id="tab-${s.id}" data-id="${s.id}" aria-selected="false" aria-controls="detail">
+        <span class="node" aria-hidden="true"><span></span></span>
+        <span>
+          <p class="skill">${s.skill || "engineer"}</p>
+          <p class="name">${s.name}</p>
+          <p class="sum">${s.sum}</p>
+          <span class="badges">${badgeHtml(s)}</span>
+        </span>
+      </button>`).join("");
+    branches.innerHTML = BRANCHES.map(s => `
+      <button class="branch" type="button" role="tab" id="tab-${s.id}" data-id="${s.id}" aria-selected="false" aria-controls="detail">
+        <p class="skill">${s.skill}</p>
+        <p class="name">${s.name}</p>
+        <p class="sum">${s.sum}</p>
+        <span class="badges">${badgeHtml(s)}</span>
+      </button>`).join("");
+    document.getElementById("map").innerHTML = MAP.map(m => `
+      <div class="cell" style="--c:${LANES[m.lane].c}"><h3><span class="dot"></span>${m.title}</h3><p>${m.intro}</p><ul>${m.items.map(i => `<li>${i}</li>`).join("")}</ul></div>`).join("");
+    document.getElementById("outs").innerHTML = OUTS.map(o => `<div class="out"><h3>${o.t}</h3><p>${o.p}</p></div>`).join("");
+  }
+
+  function lane(l, items) {
+    if (!items.length) return `<div class="lane empty"><p class="lane-h" style="--c:${LANES[l].c}"><span class="dot"></span>${LANES[l].label}</p>Nothing in this lane at this stage.</div>`;
+    return `<div class="lane"><p class="lane-h" style="--c:${LANES[l].c}"><span class="dot"></span>${LANES[l].label}</p><ul>${items.map(i => `<li>${i}</li>`).join("")}</ul></div>`;
+  }
+
+  function select(id, push) {
+    const s = STAGES.concat(BRANCHES).find(x => x.id === id);
+    if (!s) return;
+    selected = id;
+    document.querySelectorAll("[role=tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.id === id)));
+    detail.innerHTML = `
+      <p class="skill">${s.skill ? "skill: " + s.skill : "the engineer"}</p>
+      <h2>${s.name}</h2>
+      <p class="what">${s.what}</p>
+      ${lane("dev", s.dev)}${lane("board", s.board)}${lane("gate", s.gate)}${lane("def", s.def)}${lane("out", s.out)}`;
+    if (push) {
+      try { history.replaceState(null, "", "#" + id); } catch (e) {}
+      if (window.matchMedia("(max-width: 860px)").matches) {
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        detail.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+      }
+    }
+    applyFilter();
+  }
+
+  function applyFilter() {
+    document.querySelectorAll("[role=tab]").forEach(b => {
+      const s = STAGES.concat(BRANCHES).find(x => x.id === b.dataset.id);
+      const has = !activeLane || (s[activeLane] || []).length > 0;
+      b.classList.toggle("dim", !has);
+      b.querySelectorAll(".badge").forEach(bg => bg.classList.toggle("hit", !!activeLane && bg.dataset.lane === activeLane));
+    });
+    detail.querySelectorAll(".lane").forEach(el => { el.style.opacity = activeLane && !el.querySelector(`.lane-h[style*="${LANES[activeLane].c}"]`) ? ".5" : "1"; });
+  }
+
+  render();
+  document.querySelectorAll("[role=tab]").forEach(b => {
+    b.addEventListener("click", () => select(b.dataset.id, true));
+    b.addEventListener("keydown", e => {
+      const tabs = Array.from(document.querySelectorAll("[role=tab]"));
+      const i = tabs.indexOf(b);
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); const n = tabs[(i + 1) % tabs.length]; n.focus(); select(n.dataset.id, true); }
+      if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); const n = tabs[(i - 1 + tabs.length) % tabs.length]; n.focus(); select(n.dataset.id, true); }
+    });
+  });
+  chips.forEach(c => c.addEventListener("click", () => {
+    activeLane = activeLane === c.dataset.lane ? null : c.dataset.lane;
+    chips.forEach(x => x.setAttribute("aria-pressed", String(x.dataset.lane === activeLane)));
+    applyFilter();
+  }));
+
+  const fromHash = (location.hash || "").slice(1);
+  select(STAGES.concat(BRANCHES).some(s => s.id === fromHash) ? fromHash : "scope", false);
+  /* ---- end-to-end diagram ---- */
+  const PHASES = [
+    { id: "setup",  t: "Once per repository", s: "and again whenever it is reviewed" },
+    { id: "define", t: "Shaping a card", s: "per idea, finding or defect" },
+    { id: "build",  t: "Building it", s: "per card, or per batch" },
+    { id: "close",  t: "Closing and handing back", s: "per card" },
+  ];
+  const DLANES = [
+    { id: "dev",   t: "Engineer",   c: "var(--dev)",   soft: "var(--dev-soft)" },
+    { id: "skill", t: "Skills",     c: "var(--ink-3)", soft: "var(--out-soft)" },
+    { id: "tool",  t: "Tool, hooks, agent", c: "var(--gate)", soft: "var(--gate-soft)" },
+    { id: "board", t: "Board",      c: "var(--board)", soft: "var(--board-soft)" },
+    { id: "repo",  t: "Repository", c: "var(--def)",   soft: "var(--def-soft)" },
+  ];
+  const DN = [
+    { id: "s-dev",   p: "setup",  l: "dev",   h: "Picks the stack, answers the setup questions, names every deviation", stage: "setup" },
+    { id: "s-sk1",   p: "setup",  l: "skill", b: "project-setup", h: "writes the profile", stage: "setup" },
+    { id: "s-sk2",   p: "setup",  l: "skill", b: "design-system", h: "direction and components, recorded", stage: "design" },
+    { id: "s-sk3",   p: "setup",  l: "skill", b: "repo-review", h: "findings, never fixes", stage: "review" },
+    { id: "s-tool1", p: "setup",  l: "tool",  h: "<code>sdlc profile lint</code>, <code>sdlc doctor</code>" },
+    { id: "s-tool2", p: "setup",  l: "tool",  h: "Hooks arrive with the plugin: git guard, format on write" },
+    { id: "s-board", p: "setup",  l: "board", h: "Real fields and columns read into the profile" },
+    { id: "s-repo",  p: "setup",  l: "repo",  h: "<code>.claude/sdlc.md</code>, the CLAUDE.md block, the decision log, <code>sdlc.json</code>, CI templates" },
+
+    { id: "d-dev1",  p: "define", l: "dev",   h: "An idea, a finding or a defect", stage: "idea" },
+    { id: "d-dev2",  p: "define", l: "dev",   h: "Answers each round by number; confirms scope", stage: "scope" },
+    { id: "d-sk1",   p: "define", l: "skill", b: "feature-definition", h: "rounds, grounded in the code", stage: "scope" },
+    { id: "d-sk2",   p: "define", l: "skill", b: "decision-log", h: "checked first, amended if needed", stage: "decisions" },
+    { id: "d-sk3",   p: "define", l: "skill", b: "card-contract", h: "the definition of ready", stage: "ready" },
+    { id: "d-tool",  p: "define", l: "tool",  h: "<code>sdlc card lint --ready</code>, <code>sdlc decisions lint</code>" },
+    { id: "d-board", p: "define", l: "board", h: "<code>project-board</code>: <code>sdlc board create</code> into a ready column" },
+    { id: "d-repo",  p: "define", l: "repo",  h: "Card templates read; decision entries written" },
+
+    { id: "b-dev1",  p: "build",  l: "dev",   h: "Step 0: commit authority for this item", stage: "build" },
+    { id: "b-dev2",  p: "build",  l: "dev",   h: "“I would have to see it”: discard, promote or park", stage: "prototype" },
+    { id: "b-sk1",   p: "build",  l: "skill", b: "feature-work", h: "<code>batch-work</code> wraps it for a set", stage: "build" },
+    { id: "b-sk2",   p: "build",  l: "skill", b: "visual-review", h: "every target, both themes, by keyboard", stage: "visual" },
+    { id: "b-sk3",   p: "build",  l: "skill", b: "prototype", h: "no card, nothing committed", stage: "prototype" },
+    { id: "b-tool1", p: "build",  l: "tool",  h: "<code>sdlc gate --fast</code> as you go, <code>sdlc gate</code> at the close, <code>clean-verify</code> for build changes" },
+    { id: "b-tool2", p: "build",  l: "tool",  h: "The <code>verifier</code> agent; the git guard denies push, PR, tag, rewrites" },
+    { id: "b-board", p: "build",  l: "board", h: "Card to <code>In progress</code>" },
+    { id: "b-repo",  p: "build",  l: "repo",  h: "Code, tests and docs; <code>.scratch/</code> entries for prototypes" },
+
+    { id: "c-dev1",  p: "close",  l: "dev",   h: "Reviews the diff, pushes, opens the PR; CI, release and deploy", stage: "handoff", outside: true },
+    { id: "c-sk1",   p: "close",  l: "skill", b: "card-contract", h: "the definition of done", stage: "done" },
+    { id: "c-sk2",   p: "close",  l: "skill", b: "prep-commit", h: "grouped, drafted, release stated", stage: "commit" },
+    { id: "c-tool",  p: "close",  l: "tool",  h: "<code>sdlc commit-check</code>, <code>sdlc commit-plan</code>; the gate reused from the recorded tree" },
+    { id: "c-board", p: "close",  l: "board", h: "Closing sections appended; status <code>Done</code>" },
+    { id: "c-repo",  p: "close",  l: "repo",  h: "Local commits with explicit paths; the closing report; new cards and decisions" },
+  ];
+  const DE = [
+    ["s-dev", "s-sk1"], ["s-sk1", "s-tool1"], ["s-sk1", "s-board"], ["s-sk1", "s-repo"], ["s-sk2", "s-repo"], ["s-sk3", "s-tool1"],
+    ["s-sk3", "d-sk1", "back"],
+    ["d-dev1", "d-sk1"], ["d-dev2", "d-sk1"], ["d-sk1", "d-sk2"], ["d-sk1", "d-sk3"], ["d-sk3", "d-tool"], ["d-sk3", "d-board"], ["d-sk1", "d-repo"],
+    ["d-board", "b-sk1"], ["b-dev1", "b-sk1"], ["b-sk1", "b-sk2"], ["b-dev2", "b-sk3"], ["b-sk1", "b-tool1"], ["b-sk1", "b-tool2"], ["b-sk1", "b-board"], ["b-sk1", "b-repo"], ["b-sk3", "b-repo"],
+    ["b-sk3", "d-sk1", "back"],
+    ["b-sk1", "c-sk1"], ["c-sk1", "c-sk2"], ["c-sk2", "c-tool"], ["c-sk1", "c-board"], ["c-sk2", "c-repo"], ["c-repo", "c-dev1"],
+    ["c-dev1", "d-dev1", "back"],
+  ];
+  const diagram = document.getElementById("diagram");
+  const edgesSvg = document.getElementById("edges");
+  const caption = document.getElementById("caption");
+  const captionDefault = caption.innerHTML;
+  const laneOf = id => DLANES.find(l => l.id === DN.find(n => n.id === id).l);
+
+  function buildDiagram() {
+    const frag = document.createDocumentFragment();
+    const corner = document.createElement("div"); corner.className = "ph corner"; frag.appendChild(corner);
+    PHASES.forEach(p => { const d = document.createElement("div"); d.className = "ph"; d.innerHTML = `<p class="t">${p.t}</p><p class="s">${p.s}</p>`; frag.appendChild(d); });
+    DLANES.forEach((l, li) => {
+      const last = li === DLANES.length - 1 ? " last" : "";
+      const lab = document.createElement("div"); lab.className = "ln" + last; lab.style.setProperty("--c", l.c); lab.innerHTML = `<span class="dot"></span>${l.t}`;
+      const wrapL = document.createElement("div"); wrapL.className = last.trim(); wrapL.appendChild(lab); frag.appendChild(lab);
+      PHASES.forEach(p => {
+        const cell = document.createElement("div"); cell.className = "dcell" + last;
+        DN.filter(n => n.p === p.id && n.l === l.id).forEach(n => {
+          const b = document.createElement("button"); b.type = "button"; b.className = "n" + (n.b ? " skill" : "") + (n.outside ? " outside" : "");
+          b.id = "dn-" + n.id; b.dataset.id = n.id; b.setAttribute("aria-pressed", "false");
+          b.style.setProperty("--c", l.c); b.style.setProperty("--c-soft", l.soft);
+          b.innerHTML = (n.b ? `<b>${n.b}</b>` : "") + n.h;
+          b.addEventListener("click", () => focusNode(n.id));
+          cell.appendChild(b);
+        });
+        frag.appendChild(cell);
+      });
+    });
+    diagram.appendChild(frag);
+    drawEdges();
+  }
+
+  function rectOf(id) {
+    const r = document.getElementById("dn-" + id).getBoundingClientRect();
+    const o = diagram.getBoundingClientRect();
+    return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
+  }
+
+  function drawEdges() {
+    const o = diagram.getBoundingClientRect();
+    edgesSvg.setAttribute("viewBox", `0 0 ${o.width} ${o.height}`);
+    const defs = DLANES.map(l => `<marker id="m-${l.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${l.c}"/></marker>`).join("");
+    const gutter = {};
+    const paths = DE.map(([a, b, kind]) => {
+      const A = rectOf(a), B = rectOf(b), lane = laneOf(b);
+      let d;
+      if (kind === "back") {
+        // leave from the top of the source, arrive at the top of the target, arcing above both
+        const x1 = A.x + A.w * 0.5, y1 = A.y, x2 = B.x + B.w * 0.5, y2 = B.y;
+        const lift = Math.min(y1, y2) - 26;
+        d = `M${x1},${y1} C${x1},${lift} ${x2},${lift} ${x2},${y2}`;
+      } else if (Math.abs((A.y + A.h / 2) - (B.y + B.h / 2)) < 4 || A.x + A.w <= B.x) {
+        // forward and to the right: right edge to left edge
+        const x1 = A.x + A.w, y1 = A.y + A.h / 2, x2 = B.x, y2 = B.y + B.h / 2, mx = (x1 + x2) / 2;
+        d = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+      } else {
+        // same column: out of the left edge, down the cell's gutter, into the target's left edge,
+        // so the line never runs behind the boxes in between; parallel edges take their own track
+        const k = gutter[a] = (gutter[a] || 0) + 1;
+        const gx = Math.min(A.x, B.x) - 4 - k * 3;
+        const y1 = A.y + A.h / 2, y2 = B.y + Math.min(14, B.h / 2);
+        d = `M${A.x},${y1} H${gx} V${y2} H${B.x}`;
+      }
+      return `<path d="${d}" stroke="${lane.c}" marker-end="url(#m-${lane.id})" class="${kind === "back" ? "back" : ""}" data-a="${a}" data-b="${b}"/>`;
+    }).join("");
+    edgesSvg.innerHTML = `<defs>${defs}</defs>${paths}`;
+  }
+
+  let focusedNode = null;
+  function focusNode(id) {
+    if (focusedNode === id) { clearFocus(); return; }
+    focusedNode = id;
+    const n = DN.find(x => x.id === id);
+    const linked = new Set([id]);
+    DE.forEach(([a, b]) => { if (a === id) linked.add(b); if (b === id) linked.add(a); });
+    diagram.classList.add("focused");
+    diagram.querySelectorAll(".n").forEach(el => { el.classList.toggle("lit", linked.has(el.dataset.id)); el.setAttribute("aria-pressed", String(el.dataset.id === id)); });
+    edgesSvg.querySelectorAll("path").forEach(p => p.classList.toggle("lit", p.dataset.a === id || p.dataset.b === id));
+    const ins = DE.filter(e => e[1] === id).map(e => DN.find(x => x.id === e[0])), outs = DE.filter(e => e[0] === id).map(e => DN.find(x => x.id === e[1]));
+    const name = x => x.b || x.h.replace(/<[^>]+>/g, "");
+    caption.innerHTML = `<span><strong>${n.b || "Engineer"}</strong>${n.b ? ": " + n.h : ""}</span>`
+      + (ins.length ? `<span>from: ${ins.map(name).join("; ")}</span>` : "")
+      + (outs.length ? `<span>to: ${outs.map(name).join("; ")}</span>` : "")
+      + (n.stage ? `<button class="go" type="button" data-stage="${n.stage}">Open this stage in the main path</button>` : "")
+      + `<button class="clear" type="button">clear</button>`;
+    caption.querySelector(".go")?.addEventListener("click", e => {
+      select(e.currentTarget.dataset.stage, true);
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("tab-" + e.currentTarget.dataset.stage).scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
+    });
+    caption.querySelector(".clear").addEventListener("click", clearFocus);
+  }
+  function clearFocus() {
+    focusedNode = null;
+    diagram.classList.remove("focused");
+    diagram.querySelectorAll(".n").forEach(el => { el.classList.remove("lit"); el.setAttribute("aria-pressed", "false"); });
+    edgesSvg.querySelectorAll("path").forEach(p => p.classList.remove("lit"));
+    caption.innerHTML = captionDefault;
+  }
+  buildDiagram();
+  if (window.ResizeObserver) new ResizeObserver(() => drawEdges()).observe(diagram);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawEdges);
+
+  /* ---- skills by stage ---- */
+  const SK = [
+    { stage: "Once per repository", when: "Setting a repository up, and reviewing it afterwards.", rows: [
+      { n: "project-setup", also: "", fires: "Starting from nothing; the profile is missing or stale; another skill cannot find one.", reads: "<code>stack.md</code>, <code>repo-structure.md</code>, <code>ci-cd.md</code>, <code>authority.md</code>, <code>templates/profile.md</code>", does: "Writes <code>.claude/sdlc.md</code>, the CLAUDE.md block and the CI templates; runs <code>sdlc gate</code>, <code>profile lint</code>, <code>doctor</code> and <code>commit-check</code> to prove the setup." },
+      { n: "design-system", also: "returns whenever styling drifts", fires: "A visual direction needs deciding; a new surface is unclear what it reads from; literals creep in.", reads: "<code>stack.md</code>'s direction and component answers; the profile's visual fields; the token files", does: "Records the choice as a decision entry and in the profile; adds a token rather than a literal." },
+      { n: "repo-review", also: "periodically", fires: "Bringing a repo onto the practice; skills have drifted; a periodic look.", reads: "<code>stack.md</code>, <code>authority.md</code>, the profile, local skills, the board", does: "Runs <code>sdlc doctor --format findings</code>, <code>profile lint</code>, <code>decisions lint --verify</code>; writes a findings list and one-line cards. Never fixes." },
+      { n: "decision-log", also: "cited at every later stage", fires: "A choice future work must not re-litigate; a decision looks wrong; a deliberate gap needs recording.", reads: "The log; CLAUDE.md's deviation list; the profile", does: "Writes or amends an entry from <code>templates/decision-entry.md</code>; runs <code>sdlc decisions lint</code>." },
+    ] },
+    { stage: "Shaping a card", when: "Per idea, finding or defect. Ends with a card that passes the definition of ready.", rows: [
+      { n: "feature-definition", also: "", fires: "No card yet and one is needed; findings need a home; something is broken and needs scoping first.", reads: "The code, the board, the decision log, the card templates, <code>verification.md</code>, <code>targets.md</code>", does: "Asks in rounds; runs <code>sdlc card lint --ready</code>; creates the card with <code>sdlc board create</code>; writes decision entries at scoping time." },
+      { n: "card-contract", also: "returns at the close", fires: "Writing a body or criteria; deciding whether a card is ready or done; asked what ready or done means.", reads: "<code>templates/card.md</code>, <code>spike-card.md</code>, <code>trivial-card.md</code>", does: "The mechanical half is <code>sdlc card lint</code>; the judgment half is the nine ready items and the ten done items." },
+      { n: "project-board", also: "every board write", fires: "Filing, reading or moving cards; before any hand-rolled Projects API call.", reads: "The profile's board section: owner, project number, columns, fields", does: "<code>sdlc board fields</code>, <code>items</code>, <code>create</code>, <code>set-status</code>, <code>set</code>, <code>body get</code> and <code>put</code>, <code>bulk</code>; checks status, errors and data on every call." },
+    ] },
+    { stage: "Building it", when: "Per card, or per batch of cards. Ends with the definition of done.", rows: [
+      { n: "feature-work", also: "", fires: "A card exists and work starts or closes; work with no card, which gets one first.", reads: "The card, <code>card-contract</code>, <code>verification.md</code>, <code>documentation.md</code>, the repo's CLAUDE.md", does: "Asks Step 0 once; runs <code>sdlc gate --fast</code>, <code>card lint --item</code>, <code>clean-verify</code> and the <code>verifier</code> agent; writes code, tests, docs and the closing sections." },
+      { n: "batch-work", also: "", fires: "Work scoped by subject rather than by card; several named cards in one run.", reads: "<code>sdlc board items --grep</code>; each selected card; the decision log", does: "One front-run round for every decision; <code>feature-work</code> per card; the group pass for seam defects; one closing report per card and one for the set." },
+      { n: "visual-review", also: "", fires: "Something that draws changed; before closing a visual card; reviewing against a handoff.", reads: "<code>targets.md</code>, the profile's render command and themes, <code>templates/visual-matrix.spec.ts</code>", does: "Renders every target and theme, operates by keyboard, measures from computed styles; writes findings or the <code>Verified by</code> line." },
+      { n: "prototype", also: "", fires: "Something needs trying rather than specifying; a scoping question's honest answer is “I would have to see it”.", reads: "The board, briefly; <code>templates/scratch-entry.md</code>", does: "Writes a <code>.scratch/</code> entry and throwaway code; runs <code>sdlc gate --fast</code>; ends by discarding, promoting to a card, or parking." },
+    ] },
+    { stage: "Closing and handing back", when: "Per card. Ends with local commits or a drafted command, the card in Done, and the engineer's push.", rows: [
+      { n: "prep-commit", also: "", fires: "Asked to prepare, suggest or draft a commit; after finishing work.", reads: "<code>style.md</code> Part 2; the repo's commitlint config and release preset", does: "Runs the recorded <code>sdlc gate</code>, <code>commit-check</code> per message and <code>commit-plan</code> for the chain; one pasteable command; the release impact stated." },
+      { n: "card-contract", also: "second visit", fires: "Deciding whether the card is actually done.", reads: "The card, the diff, the gate result", does: "Ten items, all held; the trivial track for a one-line card; a finding in <code>prep-commit</code> means not done." },
+      { n: "project-board", also: "second visit", fires: "The two closing writes.", reads: "The profile's board section", does: "<code>sdlc board body put --append</code>; <code>sdlc board set-status --status Done</code>." },
+    ] },
+  ];
+  document.getElementById("skills").innerHTML = SK.map(g => `
+    <div class="stagegrp"><h3>${g.stage}</h3><p class="when">${g.when}</p>
+      <div class="skhead"><span>Skill</span><span>Fires when</span><span>Reads</span><span>Runs or writes</span></div>
+      ${g.rows.map(r => `<div class="skrow">
+        <div class="nm">${r.n}${r.also ? `<small>${r.also}</small>` : ""}</div>
+        <div><span class="k">Fires when</span><p>${r.fires}</p></div>
+        <div><span class="k">Reads</span><p>${r.reads}</p></div>
+        <div><span class="k">Runs or writes</span><p>${r.does}</p></div>
+      </div>`).join("")}
+    </div>`).join("");
+})();
+</script>
+</body>
+</html>

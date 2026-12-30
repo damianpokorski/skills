@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sdlc Neon Tour</title>
+<meta name="claude:search" content="An interactive top-down flow map of the sdlc plugin's twelve skills, from an idea to a drafted commit. Select a skill, a gate or a shared store on the map to see what it reads, what the engineer decides, which checks run and what it writes. Dark neon synthwave styling, with a guided tour of seventeen stops. Also a process map, swimlane or pipeline diagram of a software development lifecycle practice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Chakra+Petch:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  :root { /* one dark neon world: the whole flow as a flat map on top, one skill's operations underneath */
+    --bg: #07031a; --panel: #0d0630; --line: rgba(255, 255, 255, .13); --text: #f3ecff; --text-2: #b9a9e6; --text-3: #9486c9;
+    --setup: #ffd166; --define: #ff3cac; --build: #2bf0ff; --wrap: #b16cff;
+    --dev: #ffb86b; --board: #4da3ff; --gate: #3dff9a; --def: #c77dff;
+    --display: "Orbitron", "Chakra Petch", "Segoe UI", sans-serif; --body: "Chakra Petch", "Segoe UI", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--body); padding: 0 16px 32px; }
+  .wrap { max-width: 1640px; margin: 0 auto; display: grid; gap: 14px; }
+  code { font: 500 .88em var(--mono); color: #d9fbff; background: rgba(43, 240, 255, .09); border: 1px solid rgba(43, 240, 255, .2); padding: 0 4px; border-radius: 3px; overflow-wrap: anywhere; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding-top: 14px; }
+  .brand { margin: 0; font: 800 15px/1 var(--display); letter-spacing: .28em; text-transform: uppercase; color: #fff; text-shadow: 0 0 14px var(--define); }
+  .brand small { font: 400 12px/1 var(--body); letter-spacing: .06em; text-transform: none; color: var(--text-3); margin-left: 10px; text-shadow: none; }
+  .chapters { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+  .chapters button { font: 600 11px/1 var(--display); letter-spacing: .18em; text-transform: uppercase; color: var(--c); background: transparent; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); border-radius: 3px; padding: 9px 12px; cursor: pointer; }
+  .chapters button:hover { box-shadow: 0 0 12px color-mix(in srgb, var(--c) 60%, transparent); }
+  .chapters button[aria-current="true"] { color: #10062a; background: var(--c); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 55%, transparent); }
+  .transport { display: flex; align-items: center; gap: 6px; }
+  .transport button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent; cursor: pointer; display: grid; place-items: center; }
+  .transport button:hover { border-color: var(--build); box-shadow: 0 0 10px var(--build); }
+  .transport svg { width: 13px; height: 13px; fill: currentColor; }
+  .counter { font: 500 12px/1 var(--mono); color: var(--text-3); min-width: 54px; text-align: center; font-variant-numeric: tabular-nums; }
+</style>
+<header class="top">
+  <p class="brand">sdlc<small>flow map: from an idea to a drafted commit</small></p>
+  <nav class="chapters" id="chapters" aria-label="Chapters"></nav>
+  <div class="transport">
+    <button type="button" id="prev" aria-label="Previous stop"><svg viewBox="0 0 16 16"><path d="M11 2v12L4 8z"/></svg></button>
+    <button type="button" id="play" aria-label="Play the tour"><svg viewBox="0 0 16 16" id="playIcon"><path d="M4 2v12l9-6z"/></svg></button>
+    <button type="button" id="next" aria-label="Next stop"><svg viewBox="0 0 16 16"><path d="M5 2v12l7-6z"/></svg></button>
+    <span class="counter" id="counter">1 / 17</span>
+  </div>
+</header>
+
+<style>
+  .mapwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
+    linear-gradient(rgba(255, 60, 172, .06) 1px, transparent 1px) 0 0 / 100% 36px,
+    linear-gradient(90deg, rgba(255, 60, 172, .06) 1px, transparent 1px) 0 0 / 36px 100%,
+    linear-gradient(180deg, #0b0428, #07031a); }
+  .map { display: block; width: 100%; min-width: 1280px; height: auto; }
+  .map text { user-select: none; }
+  .t-name { font: 600 15px var(--body); fill: #fff; }
+  .t-human { font: 500 12.5px var(--body); fill: #ffe6c7; }
+  .t-out { font: 500 12px var(--body); fill: var(--text-2); }
+  .t-gate { font: 600 12.5px var(--body); fill: #d2ffe8; }
+  .t-cmd { font: 500 11px var(--mono); fill: var(--gate); }
+  .t-lab { font: 500 11.5px var(--mono); fill: var(--text-2); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  .t-ch { font: 800 13px var(--display); letter-spacing: .22em; fill: var(--c); }
+  .t-ch tspan { font: 400 12px var(--body); letter-spacing: .04em; fill: var(--text-3); }
+  .t-lane { font: 600 10px var(--display); letter-spacing: .2em; fill: var(--text-3); }
+  .t-rail { font: 600 13px var(--body); fill: #fff; }
+  .t-railsub { font: 500 10.5px var(--mono); fill: var(--c); }
+  .t-note { font: 500 11px var(--mono); fill: #fff; paint-order: stroke; stroke: #120838; stroke-width: 5px; stroke-linejoin: round; }
+  .zone { fill: var(--c); fill-opacity: .045; stroke: var(--c); stroke-opacity: .26; }
+  .rail { fill: #fff; fill-opacity: .03; stroke: var(--c); stroke-opacity: .38; transition: stroke-opacity .25s, fill-opacity .25s; }
+  .rail.on { stroke-opacity: 1; fill: var(--c); fill-opacity: .1; }
+  .wall { stroke: var(--gate); stroke-width: 1.5; }
+  .node { cursor: pointer; outline: none; transition: opacity .25s; }
+  .node.static { cursor: default; }
+  .node .body { fill: var(--panel); stroke: var(--c); stroke-width: 1.5; transition: fill .25s; }
+  .node.human .body { fill: #1c0f2c; }
+  .node.outside .body { fill: transparent; stroke: var(--text-3); stroke-dasharray: 4 3; }
+  .node .glow { fill: none; stroke: var(--c); stroke-width: 6; opacity: .14; transition: opacity .25s; }
+  .node .mark { fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .node:not(.static):hover .glow, .node:focus-visible .glow { opacity: .55; }
+  .node:focus-visible .body { stroke: #fff; }
+  .node.cur .glow { opacity: .9; animation: pulse 1.8s ease-in-out infinite; }
+  .node.cur .body { stroke-width: 2.4; fill: color-mix(in srgb, var(--c) 16%, var(--panel)); }
+  .edge { fill: none; stroke-width: 1.7; transition: opacity .25s; }
+  .edge.flow { stroke: var(--build); } .edge.human { stroke: var(--dev); }
+  .edge.back { stroke: var(--define); stroke-dasharray: 5 4; } .edge.side { stroke: var(--build); stroke-dasharray: 5 4; }
+  .elab { transition: opacity .25s; }
+  .labbg { fill: var(--bg); }
+  .beads { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1 30; animation: flow 1.5s linear infinite; opacity: .9; transition: opacity .25s; }
+  .dot { opacity: .5; transition: opacity .25s; }
+  .dot .f { fill: var(--c); } .dot .o { fill: var(--bg); stroke: var(--c); stroke-width: 1.8; }
+  .seg { stroke: #fff; stroke-opacity: .6; stroke-width: 1.3; stroke-dasharray: 2 3; opacity: 0; transition: opacity .25s; }
+  .note { opacity: 0; transition: opacity .25s; }
+  .io.lit .seg, .seg.on, .io.lit .note, .io.lit .dot, .dot.on { opacity: 1; }
+  .map.sel .node:not(.lit) { opacity: .3; }
+  .map.sel .edge:not(.lit), .map.sel .elab:not(.lit) { opacity: .18; }
+  .map.sel .beads { opacity: .2; }
+  .map.sel .io:not(.lit) .dot:not(.on) { opacity: .13; }
+  @keyframes flow { to { stroke-dashoffset: -31; } }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; padding: 0; list-style: none; font: 500 12px/1.3 var(--mono); color: var(--text-2); }
+  .legend li { display: flex; align-items: center; gap: 8px; }
+  .legend svg { width: 22px; height: 14px; flex: none; }
+</style>
+<div class="mapwrap" id="mapwrap">
+  <svg class="map" id="map" viewBox="0 0 1600 576" role="group" aria-label="Flow map of the sdlc skills: setup, define, build and wrap up run left to right over four shared stores."></svg>
+</div>
+<ul class="legend" aria-label="How to read the map">
+  <li><svg viewBox="0 0 22 14"><rect x="1" y="1" width="20" height="12" rx="3" fill="#0d0630" stroke="#2bf0ff" stroke-width="1.5"/></svg>skill</li>
+  <li><svg viewBox="0 0 22 14"><path d="M11 1 18 7 11 13 4 7z" fill="#0d0630" stroke="#3dff9a" stroke-width="1.5"/></svg>gate: nothing passes on trust</li>
+  <li><svg viewBox="0 0 22 14"><rect x="1" y="2" width="20" height="10" rx="5" fill="#1c0f2c" stroke="#ffb86b" stroke-width="1.5"/></svg>the engineer decides</li>
+  <li><svg viewBox="0 0 22 14"><circle cx="6" cy="7" r="4" fill="#fff"/><circle cx="16" cy="7" r="3.4" fill="none" stroke="#fff" stroke-width="1.6"/></svg>writes / reads a shared store</li>
+  <li><svg viewBox="0 0 22 14"><path d="M1 7h20" stroke="#ff3cac" stroke-width="1.7" stroke-dasharray="4 3"/></svg>comes back as a card</li>
+</ul>
+
+<style>
+  .inspector { --accent: var(--define); position: relative; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; background: rgba(13, 6, 48, .8); padding: 18px 20px 20px; box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 16%, transparent); overflow: hidden; }
+  .bar { position: absolute; left: 0; top: 0; height: 2px; width: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+  .bar.run { animation: fill linear forwards; }
+  @keyframes fill { to { transform: scaleX(1); } }
+  .eyebrow { font: 600 10.5px/1 var(--display); letter-spacing: .26em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  .eyebrow span { color: var(--text-3); letter-spacing: .12em; }
+  .inspector h1 { font: 800 clamp(19px, 2.1vw, 25px)/1.15 var(--display); margin: 0 0 6px; color: #fff; text-wrap: balance; text-shadow: 0 0 16px color-mix(in srgb, var(--accent) 60%, transparent); }
+  .lede { margin: 0 0 16px; color: var(--text-2); max-width: 78ch; }
+  .ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  @media (min-width: 1240px) { .ops { grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); } }
+  .op { border: 1px solid var(--line); border-top: 2px solid var(--c); border-radius: 6px; background: rgba(7, 3, 26, .6); padding: 12px 14px 14px; text-align: left; }
+  .op h2 { display: flex; align-items: center; gap: 8px; font: 600 10.5px/1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--c); margin: 0 0 10px; }
+  .op h2::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+  .op ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+  .op li { font-size: 14px; line-height: 1.4; padding-left: 12px; border-left: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
+  .op.empty { opacity: .5; }
+  .op.empty p { margin: 0; font-size: 13.5px; color: var(--text-3); }
+  button.op { cursor: pointer; display: flex; flex-direction: column; justify-content: flex-start; }
+  button.op:hover { box-shadow: 0 0 14px color-mix(in srgb, var(--c) 45%, transparent); }
+  button.op p { margin: 0 0 10px; font-size: 14px; color: var(--text); }
+  .op .skills { font: 500 12px/1.5 var(--mono); color: var(--text-2); margin: 0; }
+  .hint { margin: 14px 0 0; font: 500 12px/1.4 var(--mono); color: var(--text-3); }
+  .hint kbd { font: inherit; color: var(--text-2); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; }
+</style>
+<section class="inspector" id="inspector" aria-live="polite">
+  <div class="bar" id="bar"></div>
+  <div id="detail"></div>
+  <p class="hint">Select anything on the map, or step with <kbd>←</kbd> <kbd>→</kbd>. <kbd>space</kbd> plays the tour, <kbd>0</kbd> returns to the whole map.</p>
+</section>
+
+</div>
+<script>
+(function () {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const CH = {
+    setup:  { name: "Setup",   sub: "once per repository", color: "#ffd166", x0: 142,  x1: 412 },
+    define: { name: "Define",  sub: "per idea",            color: "#ff3cac", x0: 412,  x1: 688 },
+    build:  { name: "Build",   sub: "per card",            color: "#2bf0ff", x0: 688,  x1: 1084 },
+    wrap:   { name: "Wrap up", sub: "per card",            color: "#b16cff", x0: 1084, x1: 1462 },
+  };
+  const LANES = [["reads", "Reads", "#c77dff"], ["decides", "Engineer decides", "#ffb86b"], ["checks", "Gate or check", "#3dff9a"], ["board", "Board", "#4da3ff"], ["out", "Comes out", "#ffffff"]];
+  const RAILS = [
+    { id: "profile", name: "Profile",      sub: ".claude/sdlc.md",  color: "#ffd166", stop: "project-setup" },
+    { id: "log",     name: "Decision log", sub: "decision-log",     color: "#c77dff", stop: "decision-log" },
+    { id: "board",   name: "Board",        sub: "project-board",    color: "#4da3ff", stop: "project-board" },
+    { id: "tree",    name: "Working tree", sub: "code, tests, docs", color: "#e8e3ff", stop: null },
+  ];
+  RAILS.forEach((r, i) => { r.y = 380 + i * 42; r.cy = r.y + 17; r.k = i; });
+
+  /* Every stop: what it reads, what the engineer decides, which checks run, what reaches the board, what comes out.
+     io lists the shared stores it touches: r reads, w writes, rw both. */
+  const STOPS = [
+    { id: "overview", ch: null, title: "From an idea to a drafted commit", nodes: [],
+      line: "Twelve skills carry the judgment, one tool carries the checks, hooks carry the prohibitions and templates carry the shapes. Skills hand work to each other through four shared stores, and a person stands at every irreversible step." },
+
+    { id: "project-setup", ch: "setup", title: "project-setup", nodes: ["n-ps", "g-setup", "h-setup", "r-profile"], from: "n-ps", port: 158, rail: "profile",
+      line: "Scaffold onto the stack, or describe an existing repo as it is, and write the profile every other skill reads. Then prove the setup with the tool instead of trusting it.",
+      reads: ["`templates/profile.md`, `sdlc-block.md` and `ci/*`", "`stack.md`, `repo-structure.md`, `ci-cd.md`, `authority.md`"],
+      decides: ["The repository shape, and every deviation from the stack", "The three fields that change behaviour: `Commit authority`, `Visual surface`, `Decision log`", "Runs the one-off CI smoke test; the agent never pushes"],
+      checks: ["`sdlc gate` passes", "`sdlc commit-check` on a malformed message and on `feat!:`", "`sdlc profile lint` and `sdlc doctor` clean, or every finding a recorded decision"],
+      board: ["Reads the board's real fields and columns into the profile; writes nothing"],
+      out: ["`.claude/sdlc.md`, imported into CLAUDE.md by its SDLC block", "A deviation list whose IDs resolve in the decision log"],
+      io: { profile: ["w", ".claude/sdlc.md"], log: ["w", "deviation entries"], board: ["r", "fields and columns"], tree: ["w", "CLAUDE.md block, CI templates"] } },
+
+    { id: "design-system", ch: "setup", title: "design-system", nodes: ["n-ds"], port: 226,
+      line: "Decide the visual direction and the component system once, record both, then style from tokens. A new need adds a token, never a literal.",
+      reads: ["`stack.md`: five answers for direction, two for components", "The profile's `Visual direction`, `Component system` and `Tokens`", "The token files, before styling anything new"],
+      decides: ["Direction and component system: two questions, with a rendered preview of the trade-off", "Any break of an existing rule"],
+      checks: [], board: [],
+      out: ["A recorded choice: a decision entry and the profile fields", "Styling that reads tokens"],
+      io: { profile: ["w", "the visual fields"], log: ["w", "the choice, recorded"], tree: ["w", "tokens, not literals"] } },
+
+    { id: "repo-review", ch: "setup", title: "repo-review", nodes: ["n-rr"], port: 351,
+      line: "The tool produces the mechanical findings. The skill does the interview: was each difference deliberate, forced or inherited? It reports and never fixes.",
+      reads: ["`stack.md`'s classification and `authority.md`'s test of what belongs in CLAUDE.md", "The profile, the local skills and the board", "`templates/findings.md`"],
+      decides: ["Whether each difference from the stack was a choice or an accident", "Which local skills to delete, fold into the profile, or keep", "Which deviations belong in the shared reference instead"],
+      checks: ["`sdlc doctor --format findings`", "`sdlc profile lint` and `sdlc decisions lint --verify`", "`sdlc gate`"],
+      board: ["Reads the real fields and checks for abandoned cards", "Writes one-line cards for small findings"],
+      out: ["A findings list with class, severity and destination", "A proposed diff to CLAUDE.md", "Cards for scoping"],
+      io: { profile: ["r", "linted"], log: ["r", "linted and verified"], board: ["w", "one-line cards"], tree: ["r", "sdlc doctor"] } },
+
+    { id: "feature-definition", ch: "define", title: "feature-definition", nodes: ["n-fd", "h-idea", "h-answers"], from: "n-fd", port: 441,
+      line: "Ground every question in the code, ask the whole frontier at once, wait, recompute. The engineer answers by number, and the result is played back before a card is written.",
+      reads: ["The decision log, before the first question", "The code, as evidence carried into each question", "`templates/card.md`, `spike-card.md`, `trivial-card.md`", "`verification.md` and `targets.md`"],
+      decides: ["Every answer in every round, with a recommendation offered each time", "The scope boundary and the out-of-scope list, confirmed not assumed", "Whether to split, and the track: full, spike or `[Trivial]`", "Amendments to the decision log"],
+      checks: ["`sdlc card lint <file> --ready --title` before the card exists", "Numbered criteria, no placeholders, an empty `Open questions`, every cited decision resolving"],
+      board: ["Reads the board, parked and `Done` columns included, before asking anything", "`sdlc board create --title --body --status` once the card passes"],
+      out: ["A card in a ready column", "New or amended decision entries, written at scoping time"],
+      io: { profile: ["r", "board coordinates"], log: ["rw", "read first; entries written"], board: ["w", "sdlc board create"], tree: ["r", "the code, as evidence"] } },
+
+    { id: "decision-log", ch: "define", title: "decision-log", nodes: ["r-log"], rail: "log",
+      line: "A decision, a deliberate gap or a deviation gets an entry someone can cite. An idea goes on the board, never in the log. The map shows every skill that reads or writes it.",
+      reads: ["The log, CLAUDE.md's deviation list and the profile", "`templates/decision-entry.md` and `authority.md`"],
+      decides: ["Every decision and every amendment is the owner's call"],
+      checks: ["`sdlc decisions lint`: IDs unique and sequential, every cited ID resolves, every deviation listed", "Open `VERIFY` markers reported"],
+      board: [],
+      out: ["An entry with a status, a reason, what lost, and a revisit condition for a gap", "CLAUDE.md's list, the log and the profile, written in the same change", "Amendments keep the ID and say so"] },
+
+    { id: "ready", ch: "define", title: "Definition of ready", by: "card-contract", nodes: ["g-ready"], port: 622,
+      line: "Workable without a single follow-up question. Nine items: six are a command, three are judgment. A card that cannot be settled becomes a spike or is parked.",
+      reads: ["`card-contract`, the one contract read from both ends", "The card, from the board, so the title's prefix is seen"],
+      decides: ["Grants the `[Trivial]` prefix, which exempts the criteria, the out-of-scope list and the data answer"],
+      checks: ["`sdlc card lint --item <PVTI_> --ready` covers the mechanical six", "Judgment: is anything undesigned?", "Judgment: was out of scope confirmed, and is a cited decision about to be amended?"],
+      board: [],
+      out: ["A go, or a route back to scoping"],
+      io: { log: ["r", "cited IDs resolve"], board: ["r", "the card, by item id"] } },
+
+    { id: "project-board", ch: "define", title: "project-board", nodes: ["r-board"], rail: "board",
+      line: "Every board read and write goes through one tool that checks the status, the errors and the data on every call. The map shows every skill that goes through it.",
+      reads: ["The profile's board section: owner, project number, columns, fields"],
+      decides: [],
+      checks: ["Status, errors and data checked on every call", "Loads before any hand-rolled Projects API call"],
+      board: ["`sdlc board fields`, `items`, `create`, `set-status`, `set`", "`sdlc board body get` and `body put`, `bulk`"],
+      out: ["Cards filed, read and moved", "The two closing writes: `body put --append` and `set-status --status Done`"] },
+
+    { id: "step0", ch: "build", title: "Step 0: commit authority", by: "feature-work", nodes: ["h-step0", "n-fw"], from: "n-fw", port: 756,
+      line: "One question about git at the start, then no more interruptions. Everything else a build needs to decide was settled at scoping.",
+      reads: ["The profile's `Commit authority` field"],
+      decides: ["May the agent commit for this work item?", "Asked only under `ask-per-item`; never asked under `read-only`"],
+      checks: ["The git guard denies push, PR, tag, release, history rewrites and blanket staging, whatever the answer"],
+      board: [],
+      out: ["Commit authority for this item, settled once"],
+      io: { profile: ["r", "Commit authority"] } },
+
+    { id: "feature-work", ch: "build", title: "feature-work", nodes: ["n-fw"], port: 740,
+      line: "Check the tree, re-check the card, then build: gate fast as you go, a hindsight pass over the whole diff, the full gate once at the close.",
+      reads: ["The card, and the definition of done in `card-contract`", "`verification.md`: grep for tokens, read for language, run for behaviour", "`documentation.md`: which page owes an update", "The repo's CLAUDE.md, which wins on conflict"],
+      decides: ["A large pivot found by the hindsight pass", "A one-sentence answer where a card turns out not quite ready"],
+      checks: ["`sdlc card lint --item --ready` on entry", "`sdlc gate --fast` before touching anything and as you go", "`sdlc gate` once at the close, cached on the tree hash", "`sdlc clean-verify` where the change touches the build or generated output"],
+      board: ["Card to `In progress` where that column exists"],
+      out: ["Working code, built to the criteria and not past them", "Documentation updated in the same change", "Notes for `Found while building` and new decision entries"],
+      io: { profile: ["r", "the gate command"], log: ["rw", "cited; new entries"], board: ["w", "In progress"], tree: ["w", "code, tests, docs"] } },
+
+    { id: "verifier", ch: "build", title: "The verifier agent", by: "agents/verifier.md", nodes: ["g-ver"], port: 880,
+      line: "A pivot that moved a seam hands the criteria to a fresh agent. It re-verifies the rewritten behavioural checks and cannot inherit the builder's beliefs.",
+      reads: ["The card body, the diff and the gate command, and nothing else"],
+      decides: [],
+      checks: ["Each criterion by a method the claim deserves", "Red before and green after observed, not assumed"],
+      board: [],
+      out: ["Per-criterion verdicts"],
+      io: { board: ["r", "the card body"], tree: ["r", "the diff"] } },
+
+    { id: "visual-review", ch: "build", title: "visual-review", nodes: ["n-vr"], port: 1048,
+      line: "Every declared target, both themes, reduced motion, forced colours, and a frame at each focus stop. A rendering difference is a lead until the source confirms it.",
+      reads: ["`targets.md` for tiers and thresholds", "`templates/visual-matrix.spec.ts`: the render matrix as one Playwright spec", "`templates/findings.md`"],
+      decides: ["Agrees the design intent the pass verifies against", "Decides each finding classed as needing a decision"],
+      checks: ["Target size and contrast measured from computed styles, not the image", "Tab order, visible and unobscured focus, escape from every overlay"],
+      board: [],
+      out: ["Verify mode: a pass or fail cited in `Verified by`", "Audit mode: a findings list for scoping"],
+      io: { profile: ["r", "render command, themes"], tree: ["r", "rendered and operated"] } },
+
+    { id: "prototype", ch: "build", title: "prototype", nodes: ["n-proto"], port: 983,
+      line: "The honest answer was “I would have to see it”. A throwaway against the real code, with no card and nothing committed, ended on purpose.",
+      reads: ["`templates/scratch-entry.md`", "The spike test in `card-contract`"],
+      decides: ["What question this answers, what “enough” looks like, what is deliberately fake", "How it ends: discard, promote to a card, or park"],
+      checks: ["`sdlc gate --fast`; anything visual looked at", "The git guard and `prep-commit` keep the draft out of any commit"],
+      board: ["Reads it briefly; never writes it"],
+      out: ["An answer, written up in a gitignored `.scratch/` entry before any code", "The paths touched, listed so a revert is one paste", "The code does not promote with it"],
+      io: { board: ["r", "briefly; never written"], tree: ["w", ".scratch/ only, uncommitted"] } },
+
+    { id: "batch-work", ch: "build", title: "batch-work", nodes: ["n-batch", "n-fw"], from: "n-batch", port: 818,
+      line: "A subject, not a card. Select the cards, front-run every decision in one round, then run feature-work over the whole set without interruption.",
+      reads: ["`sdlc board items --grep`, to find the subject", "Each selected card, and the decision log", "`card-contract`, closing several cards together"],
+      decides: ["Confirms the selected set, and what was excluded", "Every front-run decision, in as few rounds as possible", "Commit disposition per card: unstaged, staged or committed"],
+      checks: ["Readiness per card before the run", "`sdlc gate` per card and once across the set", "The group pass, for seam defects no single card can see"],
+      board: ["Per card, what `feature-work` writes"],
+      out: ["Several cards done, each in its agreed git state", "What halted, and why", "`closing-report.md`: one block per card and one for the group"],
+      io: { log: ["r", "read before the round"], board: ["rw", "items --grep; per-card writes"], tree: ["w", "per card"] } },
+
+    { id: "done", ch: "wrap", title: "Definition of done", by: "card-contract", nodes: ["g-done"], port: 1128,
+      line: "All ten hold, not most. Done here means drafted, checked and handed back, not shipped. CI runs on the push the engineer makes.",
+      reads: ["`card-contract`", "The card, the diff and the gate result"],
+      decides: [],
+      checks: ["`sdlc gate`, fresh over the whole change and recorded against the tree", "Every criterion observed true, red before and green after", "Nothing from out of scope crept back", "Documentation updated in this change"],
+      board: [],
+      out: ["A card that may be recorded and moved"],
+      io: { board: ["r", "the criteria"], tree: ["r", "sdlc gate, whole change"] } },
+
+    { id: "prep-commit", ch: "wrap", title: "prep-commit", nodes: ["n-pc", "h-commits"], from: "n-pc", port: 1233,
+      line: "A review gate, not a message generator. Reconcile the index, group by concern, draft messages that pass commitlint and say which release they cut. A finding here means the card is not done.",
+      reads: ["`style.md` Part 2, the conventions no linter checks", "The repo's commitlint config and release preset"],
+      decides: ["Which commits to go with, and whether to fix an advisory finding first", "Under `read-only`, runs the command themselves"],
+      checks: ["`sdlc gate` first, reusing the recorded pass on an unchanged tree", "`sdlc commit-check` per message", "`sdlc commit-plan` for the chain, which refuses blanket paths", "Blocking: attribution, emoji, a hand-bumped version, a touched CHANGELOG"],
+      board: [],
+      out: ["Local commits with explicit paths, or one pasteable command", "The release impact stated: major, minor, patch or none"],
+      io: { profile: ["r", "Commit authority"], tree: ["w", "local commits, explicit paths"] } },
+
+    { id: "handoff", ch: "wrap", title: "Record it and hand it back", by: "feature-work", nodes: ["n-hb", "h-out"], from: "n-hb", port: 1382,
+      line: "Append what shipped, what was settled, what was found and how each criterion was verified. Move the card. Step away.",
+      reads: ["The closing sections of `templates/card.md`", "`templates/closing-report.md`"],
+      decides: ["Reviews the diff, pushes, opens the PR, merges, releases, deploys", "Review comments come back as a card amendment"],
+      checks: ["`prep-commit` has run and found nothing, where anything is staged or committed"],
+      board: ["`sdlc board body put --append` with the closing sections", "`sdlc board set-status --status Done`"],
+      out: ["The card in `Done`: `Shipped as`, `Settled during the build`, `Found while building`, `Verified by`", "The closing report", "New cards for work that surfaced"],
+      io: { log: ["w", "new entries"], board: ["w", "closing sections, Done"] } },
+  ];
+  const OVERVIEW = [
+    { ch: "setup",  text: "project-setup writes the profile every other skill reads. design-system and repo-review record choices and findings.", skills: "project-setup · design-system · repo-review" },
+    { ch: "define", text: "feature-definition scopes in rounds until the card passes the definition of ready, then files it on the board.", skills: "feature-definition · decision-log · card-contract · project-board" },
+    { ch: "build",  text: "feature-work builds to the criteria: gate as you go, the verifier, the visual pass. prototype and batch-work sit off the path.", skills: "feature-work · visual-review · prototype · batch-work" },
+    { ch: "wrap",   text: "The definition of done, then prep-commit drafts the commits. The card is recorded and handed back; the push stays human.", skills: "card-contract · prep-commit · feature-work" },
+  ];
+
+  /* ---------- the map ---------- */
+  const N = {
+    "h-setup":   { t: "human", x: 212, y: 92, w: 130, label: "chooses the stack", stop: "project-setup" },
+    "n-ps":      { t: "skill", ch: "setup", x: 212, y: 196, w: 124, label: "project-setup", stop: "project-setup" },
+    "g-setup":   { t: "gate", x: 318, y: 196, label: "setup proven", sub: "sdlc doctor", stop: "project-setup" },
+    "n-ds":      { t: "skill", ch: "setup", x: 226, y: 304, w: 120, label: "design-system", stop: "design-system" },
+    "n-rr":      { t: "skill", ch: "setup", x: 351, y: 304, w: 106, label: "repo-review", stop: "repo-review" },
+    "h-idea":    { t: "human", x: 462, y: 92, w: 110, label: "brings an idea", stop: "feature-definition" },
+    "h-answers": { t: "human", x: 592, y: 92, w: 136, label: "answers by number", stop: "feature-definition" },
+    "n-fd":      { t: "skill", ch: "define", x: 498, y: 196, w: 156, label: "feature-definition", stop: "feature-definition" },
+    "g-ready":   { t: "gate", x: 622, y: 196, label: "definition of ready", sub: "sdlc card lint --ready", stop: "ready" },
+    "h-step0":   { t: "human", x: 771, y: 92, w: 160, label: "Step 0: may it commit?", stop: "step0" },
+    "n-fw":      { t: "skill", ch: "build", x: 771, y: 196, w: 118, label: "feature-work", stop: "feature-work" },
+    "g-ver":     { t: "agent", x: 880, y: 196, label: "verifier agent", sub: "re-verifies", stop: "verifier" },
+    "n-vr":      { t: "skill", ch: "build", x: 996, y: 196, w: 124, label: "visual-review", stop: "visual-review" },
+    "n-batch":   { t: "skill", ch: "build", x: 818, y: 304, w: 100, label: "batch-work", stop: "batch-work" },
+    "n-proto":   { t: "skill", ch: "build", x: 983, y: 304, w: 106, label: "prototype", stop: "prototype" },
+    "g-done":    { t: "gate", x: 1128, y: 196, label: "definition of done", sub: "sdlc gate", stop: "done" },
+    "h-commits": { t: "human", x: 1233, y: 92, w: 130, label: "picks the commits", stop: "prep-commit" },
+    "n-pc":      { t: "skill", ch: "wrap", x: 1233, y: 196, w: 110, label: "prep-commit", stop: "prep-commit" },
+    "n-hb":      { t: "skill", ch: "wrap", x: 1382, y: 196, w: 100, label: "hand back", stop: "handoff" },
+    "h-out":     { t: "outside", x: 1533, y: 92, w: 112, label: ["reviews, pushes,", "opens the PR"], stop: "handoff" },
+  };
+  const E = [
+    { a: "h-setup", b: "n-ps", c: "human", d: "M212,109 V171", lab: [218, 141, "answers"] },
+    { a: "n-ps", b: "g-setup", c: "flow", d: "M274,196 H296" },
+    { a: "h-idea", b: "n-fd", c: "human", d: "M462,109 V171", lab: [468, 141, "intent"] },
+    { a: "h-answers", b: "n-fd", c: "human", d: "M550,112 V171", both: true, lab: [556, 141, "rounds"] },
+    { a: "n-fd", b: "g-ready", c: "flow", d: "M576,196 H600", lab: [589, 163, "draft card", "middle"] },
+    { a: "g-ready", b: "n-fw", c: "flow", d: "M642,196 H710", lab: [677, 163, "ready card", "middle"] },
+    { a: "h-step0", b: "n-fw", c: "human", d: "M771,109 V171", lab: [777, 141, "asked once"] },
+    { a: "n-fw", b: "g-ver", c: "flow", d: "M830,196 H858", lab: [845, 163, "diff", "middle"] },
+    { a: "g-ver", b: "n-vr", c: "flow", d: "M900,196 H932", lab: [917, 163, "verdicts", "middle"] },
+    { a: "n-vr", b: "g-done", c: "flow", d: "M1058,196 H1106", lab: [1081, 163, "pass or fail", "middle"] },
+    { a: "g-done", b: "n-pc", c: "flow", d: "M1148,196 H1176", lab: [1164, 163, "done", "middle"] },
+    { a: "h-commits", b: "n-pc", c: "human", d: "M1233,109 V171" },
+    { a: "n-pc", b: "n-hb", c: "flow", d: "M1288,196 H1330", lab: [1310, 163, "commits", "middle"] },
+    { a: "n-hb", b: "h-out", c: "flow", d: "M1432,196 H1527 Q1533,196 1533,190 V116", lab: [1474, 217, "commits, report"] },
+    { a: "h-out", b: "h-idea", c: "back", d: "M1533,70 V58 Q1533,52 1527,52 H468 Q462,52 462,58 V73", lab: [1000, 56, "a CI failure or a review comment returns as a card", "middle", "mask"] },
+    { a: "n-rr", b: "n-fd", c: "back", d: "M404,304 H422 Q428,304 428,298 V221", lab: [422, 272, "findings", "end"] },
+    { a: "n-proto", b: "n-fd", c: "back", d: "M930,304 H906 Q900,304 900,310 V340 Q900,346 894,346 H476 Q470,346 470,340 V221", lab: [640, 350, "promoted to a card", "middle", "mask"] },
+    { a: "n-batch", b: "n-fw", c: "side", d: "M800,283 V221", lab: [806, 272, "each card"] },
+  ];
+
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("map");
+  function el(tag, attrs, parent, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  const stopIndex = (id) => STOPS.findIndex(s => s.id === id);
+  const height = (n) => n.t === "human" ? 34 : n.t === "outside" ? 44 : n.y === 304 ? 42 : 46;
+  const bottom = (n) => (n.t === "gate" || n.t === "agent") ? n.y + 60 : n.y + height(n) / 2;
+
+  const defs = el("defs", {}, svg);
+  [["flow", "#2bf0ff"], ["human", "#ffb86b"], ["back", "#ff3cac"], ["side", "#2bf0ff"]].forEach(([id, c]) => {
+    const m = el("marker", { id: "m-" + id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }, defs);
+    el("path", { d: "M0,0 L10,5 L0,10 z", fill: c }, m);
+  });
+  const gZones = el("g", {}, svg), gRails = el("g", {}, svg), gIO = el("g", {}, svg), gEdges = el("g", {}, svg), gNodes = el("g", {}, svg);
+
+  // chapter zones and their headers
+  Object.keys(CH).forEach(k => {
+    const c = CH[k];
+    el("rect", { class: "zone", x: c.x0, y: 36, width: c.x1 - c.x0, height: 322, style: "--c:" + c.color }, gZones);
+    const t = el("text", { class: "t-ch", x: c.x0 + 12, y: 26, style: "--c:" + c.color }, gZones, c.name.toUpperCase());
+    el("tspan", { dx: 10 }, t, c.sub);
+  });
+  [["ENGINEER", 96], ["SKILLS", 200], ["OFF THE PATH", 308], ["SHARED STORES", 370]].forEach(([s, y]) => el("text", { class: "t-lane", x: 14, y }, gZones, s));
+
+  // the wall: the suite stops at a local commit
+  el("path", { class: "wall", d: "M1462,62 V180 M1462,212 V548 M1466,62 V180 M1466,212 V548" }, gZones);
+  el("text", { class: "t-lane", x: 1478, y: 262, style: "fill:#3dff9a" }, gZones, "GIT GUARD");
+  ["Push, PR, merge,", "release and deploy", "stay with a person."].forEach((s, i) => el("text", { class: "t-out", x: 1478, y: 284 + i * 17, "data-fit": 112 }, gZones, s));
+  el("text", { class: "t-lab", x: 1456, y: 566, "text-anchor": "end" }, gZones, "git guard hook: push, PR, tag, release, history rewrites and blanket staging are denied, whatever the commit authority");
+
+  // shared stores
+  RAILS.forEach(r => {
+    r.bar = el("rect", { class: "rail", x: 142, y: r.y, width: 1320, height: 34, rx: 4, style: "--c:" + r.color }, gRails);
+    const g = el("g", { class: "node rail-head" + (r.stop ? "" : " static"), "data-id": "r-" + r.id, style: "--c:" + r.color }, gNodes);
+    el("rect", { class: "glow", x: 7, y: r.y - 3, width: 130, height: 40, rx: 7 }, g);
+    el("rect", { class: "body", x: 10, y: r.y, width: 124, height: 34, rx: 4 }, g);
+    el("text", { class: "t-rail", x: 20, y: r.y + 15 }, g, r.name);
+    el("text", { class: "t-railsub", x: 20, y: r.y + 28, "data-fit": 108 }, g, r.sub);
+    if (r.stop) { g.dataset.stop = r.stop; g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", r.name + ": show every skill that touches it"); }
+    N["r-" + r.id] = { t: "rail", x: 72, y: r.cy, g, stop: r.stop };
+  });
+
+  // edges, with beads on the forward path
+  E.forEach(e => {
+    const attrs = { class: "edge " + e.c, d: e.d, "marker-end": `url(#m-${e.c})` };
+    if (e.both) attrs["marker-start"] = `url(#m-${e.c})`;
+    e.el = el("path", attrs, gEdges);
+    if (e.c === "flow") el("path", { class: "beads", d: e.d }, gEdges);
+  });
+  E.forEach(e => {
+    if (!e.lab) return;
+    if (e.lab[4]) e.bg = el("rect", { class: "labbg elab", rx: 3 }, gEdges);
+    e.lel = el("text", { class: "t-lab elab", x: e.lab[0], y: e.lab[1], "text-anchor": e.lab[3] || "start" }, gEdges, e.lab[2]);
+  });
+
+  // nodes
+  Object.keys(N).forEach(id => {
+    const n = N[id]; if (n.t === "rail") return;
+    const color = n.t === "human" ? "#ffb86b" : n.t === "outside" ? "#9486c9" : (n.t === "gate" || n.t === "agent") ? "#3dff9a" : CH[n.ch].color;
+    const kind = { skill: "skill", gate: "gate", agent: "agent", human: "engineer", outside: "engineer, outside the suite" }[n.t];
+    const g = el("g", { class: "node " + n.t, "data-id": id, "data-stop": n.stop, tabindex: 0, role: "button", style: "--c:" + color, "aria-label": [].concat(n.label).join(" ") + ", " + kind }, gNodes);
+    const x = n.x, y = n.y, h = height(n);
+    if (n.t === "gate") {
+      el("polygon", { class: "glow", points: `${x},${y - 23} ${x + 23},${y} ${x},${y + 23} ${x - 23},${y}` }, g);
+      el("polygon", { class: "body", points: `${x},${y - 20} ${x + 20},${y} ${x},${y + 20} ${x - 20},${y}` }, g);
+      el("path", { class: "mark", d: `M${x - 6},${y} l4,5 l8,-10` }, g);
+    } else if (n.t === "agent") {
+      const hex = (r) => [[-r, 0], [-r / 2, -r * .87], [r / 2, -r * .87], [r, 0], [r / 2, r * .87], [-r / 2, r * .87]].map(p => `${x + p[0]},${y + p[1]}`).join(" ");
+      el("polygon", { class: "glow", points: hex(23) }, g);
+      el("polygon", { class: "body", points: hex(20) }, g);
+      el("circle", { class: "mark", cx: x, cy: y, r: 5 }, g);
+    } else {
+      const rx = n.t === "human" ? 17 : 6;
+      el("rect", { class: "glow", x: x - n.w / 2 - 3, y: y - h / 2 - 3, width: n.w + 6, height: h + 6, rx: rx + 3 }, g);
+      el("rect", { class: "body", x: x - n.w / 2, y: y - h / 2, width: n.w, height: h, rx }, g);
+    }
+    if (n.t === "gate" || n.t === "agent") {
+      el("text", { class: "t-gate", x, y: y + 39, "text-anchor": "middle" }, g, n.label);
+      el("text", { class: "t-cmd", x, y: y + 53, "text-anchor": "middle" }, g, n.sub);
+    } else if (n.t === "outside") {
+      n.label.forEach((s, i) => el("text", { class: "t-out", x, y: y - 3 + i * 16, "text-anchor": "middle", "data-fit": n.w - 12 }, g, s));
+    } else {
+      el("text", { class: n.t === "human" ? "t-human" : "t-name", x, y: y + (n.t === "human" ? 4.5 : 5), "text-anchor": "middle", "data-fit": n.w - 16 }, g, n.label);
+    }
+    n.g = g;
+  });
+
+  // where each stop touches the shared stores: a column of dots, plus a dotted line and notes when lit
+  const IO = [];
+  STOPS.forEach(s => {
+    if (!s.io) return;
+    const from = s.from || s.nodes[0], x = s.port, g = el("g", { class: "io" }, gIO);
+    const rec = { stop: s, from, g, segs: [], dots: [] };
+    let y0 = bottom(N[from]);
+    RAILS.forEach(r => {
+      const v = s.io[r.id]; if (!v) return;
+      rec.segs.push({ k: r.k, el: el("line", { class: "seg", x1: x, x2: x, y1: y0, y2: r.cy - 7 }, g) });
+      y0 = r.cy + 7;
+      const d = el("g", { class: "dot", style: "--c:" + r.color }, g);
+      if (v[0] === "rw") el("circle", { class: "o", cx: x, cy: r.cy, r: 8 }, d);
+      el("circle", { class: v[0] === "r" ? "o" : "f", cx: x, cy: r.cy, r: v[0] === "rw" ? 4 : 5 }, d);
+      rec.dots.push({ rid: r.id, el: d });
+      const left = x > 1180, word = v[0] === "w" ? "writes " : v[0] === "r" ? "reads " : "reads, writes ";
+      el("text", { class: "t-note note", x: x + (left ? -13 : 13), y: r.cy + 4, "text-anchor": left ? "end" : "start" }, g, word + v[1]);
+    });
+    IO.push(rec);
+  });
+
+  function fit() {
+    svg.querySelectorAll("[data-fit]").forEach(t => {
+      t.removeAttribute("textLength");
+      const max = +t.dataset.fit;
+      if (t.getComputedTextLength() > max) { t.setAttribute("textLength", max); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+    });
+    E.forEach(e => {
+      if (!e.bg) return;
+      const b = e.lel.getBBox();
+      e.bg.setAttribute("x", b.x - 7); e.bg.setAttribute("y", b.y - 1); e.bg.setAttribute("width", b.width + 14); e.bg.setAttribute("height", b.height + 2);
+    });
+  }
+  fit();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
+  /* ---------- detail ---------- */
+  const detail = document.getElementById("detail"), inspector = document.getElementById("inspector"), bar = document.getElementById("bar");
+  const counter = document.getElementById("counter"), chaptersEl = document.getElementById("chapters"), mapwrap = document.getElementById("mapwrap");
+  const playBtn = document.getElementById("play"), playIcon = document.getElementById("playIcon");
+  const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const md = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>");
+
+  [["overview", "Whole map", "#ffffff"]].concat(Object.keys(CH).map(k => [k, CH[k].name, CH[k].color])).forEach(([k, name, c]) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.dataset.ch = k; b.style.setProperty("--c", c);
+    b.addEventListener("click", () => goTo(k === "overview" ? 0 : STOPS.findIndex(s => s.ch === k)));
+    chaptersEl.appendChild(b);
+  });
+
+  function renderDetail(i) {
+    const s = STOPS[i], color = s.ch ? CH[s.ch].color : "#ff3cac";
+    inspector.style.setProperty("--accent", color);
+    let html = `<p class="eyebrow">${s.ch ? CH[s.ch].name + " <span>· " + CH[s.ch].sub + (s.by ? " · " + esc(s.by) : "") + "</span>" : "The whole journey"}</p><h1>${esc(s.title)}</h1><p class="lede">${md(s.line)}</p>`;
+    if (!s.ch) {
+      html += `<div class="ops" style="--cols:4">` + OVERVIEW.map(o => `<button type="button" class="op" data-ch="${o.ch}" style="--c:${CH[o.ch].color}"><h2>${CH[o.ch].name} · ${CH[o.ch].sub}</h2><p>${esc(o.text)}</p><p class="skills">${o.skills}</p></button>`).join("") + `</div>`;
+    } else {
+      html += `<div class="ops" style="--cols:5">` + LANES.map(([key, label, c]) => {
+        const items = s[key] || [];
+        return items.length ? `<article class="op" style="--c:${c}"><h2>${label}</h2><ul>${items.map(t => `<li>${md(t)}</li>`).join("")}</ul></article>`
+          : `<article class="op empty" style="--c:${c}"><h2>${label}</h2><p>Nothing in this lane at this stop.</p></article>`;
+      }).join("") + `</div>`;
+    }
+    detail.innerHTML = html;
+    detail.querySelectorAll("button.op").forEach(b => b.addEventListener("click", () => goTo(STOPS.findIndex(x => x.ch === b.dataset.ch))));
+  }
+
+  function paint(i) {
+    const s = STOPS[i], cur = new Set(s.nodes), lit = new Set(s.nodes), rails = new Set(Object.keys(s.io || {}));
+    IO.forEach(r => {
+      r.g.classList.toggle("lit", r.stop === s);
+      r.segs.forEach(x => x.el.classList.remove("on")); r.dots.forEach(d => d.el.classList.remove("on"));
+    });
+    if (s.rail) {
+      const k = RAILS.findIndex(r => r.id === s.rail); rails.add(s.rail);
+      IO.forEach(r => {
+        if (r.stop === s) return;
+        const d = r.dots.find(d => d.rid === s.rail); if (!d) return;
+        d.el.classList.add("on"); r.segs.forEach(x => x.el.classList.toggle("on", x.k <= k)); lit.add(r.from);
+      });
+    }
+    svg.classList.toggle("sel", i > 0);
+    Object.keys(N).forEach(id => { N[id].g.classList.toggle("lit", lit.has(id)); N[id].g.classList.toggle("cur", cur.has(id)); });
+    E.forEach(e => { const on = cur.has(e.a) || cur.has(e.b); e.el.classList.toggle("lit", on); if (e.lel) e.lel.classList.toggle("lit", on); if (e.bg) e.bg.classList.toggle("lit", on); });
+    RAILS.forEach(r => r.bar.classList.toggle("on", rails.has(r.id)));
+    chaptersEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-current", String(b.dataset.ch === (s.ch || "overview"))));
+    counter.textContent = `${i + 1} / ${STOPS.length}`;
+    if (mapwrap.scrollWidth > mapwrap.clientWidth + 2 && s.nodes.length) {
+      const k = svg.getBoundingClientRect().width / 1600;
+      mapwrap.scrollTo({ left: Math.max(0, N[s.nodes[0]].x * k - mapwrap.clientWidth / 2), behavior: reduce ? "auto" : "smooth" });
+    }
+  }
+
+  /* ---------- stepping ---------- */
+  const HOLD = 10000;
+  let cur = -1, playing = false, timer = null;
+  function arm() {
+    clearTimeout(timer); bar.classList.remove("run");
+    if (!playing) return;
+    void bar.offsetWidth; bar.style.animationDuration = HOLD + "ms"; bar.classList.add("run");
+    timer = setTimeout(() => goTo(cur + 1), HOLD);
+  }
+  function goTo(i) {
+    i = (i + STOPS.length) % STOPS.length;
+    if (i !== cur) {
+      cur = i; renderDetail(i); paint(i);
+      try { history.replaceState(null, "", "#" + STOPS[i].id); } catch (e) {}
+    }
+    arm();
+  }
+  function setPlaying(p) {
+    playing = p;
+    playIcon.innerHTML = p ? '<path d="M4 2h3v12H4zM9 2h3v12H9z"/>' : '<path d="M4 2v12l9-6z"/>';
+    playBtn.setAttribute("aria-label", p ? "Pause the tour" : "Play the tour");
+    arm();
+  }
+  document.getElementById("prev").addEventListener("click", () => goTo(cur - 1));
+  document.getElementById("next").addEventListener("click", () => goTo(cur + 1));
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  svg.addEventListener("click", (e) => { const g = e.target.closest(".node[data-stop]"); if (g) goTo(stopIndex(g.dataset.stop)); });
+  svg.addEventListener("keydown", (e) => {
+    const g = e.target.closest(".node[data-stop]");
+    if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); goTo(stopIndex(g.dataset.stop)); }
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.target && /^(button|input|textarea)$/i.test(e.target.tagName)) return;
+    if (e.key === " ") { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === "ArrowRight") goTo(cur + 1);
+    else if (e.key === "ArrowLeft") goTo(cur - 1);
+    else if (e.key === "0" || e.key === "Home") goTo(0);
+    else if (/^[1-4]$/.test(e.key)) goTo(STOPS.findIndex(s => s.ch === Object.keys(CH)[+e.key - 1]));
+  });
+  window.addEventListener("hashchange", () => { const i = stopIndex(location.hash.slice(1)); if (i >= 0) goTo(i); });
+
+  goTo(Math.max(0, stopIndex((location.hash || "").slice(1))));
+})();
+</script>
+</body>
+</html>
