@@ -1,0 +1,49 @@
+# Tool pins and every task for this repository. package.json holds
+# dependencies only, per the stack this repository recommends.
+
+[tools]
+bun = "1.3.5"
+node = "24"
+
+[tasks.check]
+description = "The whole gate: prose rules, markdown lint, spelling, shell, hooks, tool tests"
+depends = ["check:prose", "check:rules", "lint:md", "spell", "lint:sh", "test:hooks", "test", "validate"]
+
+[tasks."check:rules"]
+description = "The rule reference is generated from the tool's source and must be current"
+run = "bun scripts/gen-rule-docs.ts --check"
+
+[tasks."check:prose"]
+description = "The rules CLAUDE.md states about this repository's prose"
+run = "scripts/check-repo.sh"
+
+[tasks."check:metrics"]
+description = "check:prose plus the size and density table"
+run = "scripts/check-repo.sh --metrics"
+
+[tasks."lint:md"]
+run = "bunx markdownlint-cli2 '**/*.md' '#node_modules'"
+
+[tasks.spell]
+run = "bunx cspell --no-progress '**/*.md' '**/*.sh' '**/*.ts'"
+
+[tasks."lint:sh"]
+run = "command -v shellcheck >/dev/null || { echo 'shellcheck not installed; skipping (CI runs it)'; exit 0; }; shellcheck -S warning scripts/*.sh sdlc/scripts/*.sh"
+
+[tasks."test:hooks"]
+description = "Feed the hook scripts sample tool calls and assert allow/deny"
+run = "bun test ./sdlc/scripts"
+
+[tasks.test]
+description = "The sdlc tool's tests"
+run = "bun test ./sdlc/cli --isolate"
+
+[tasks.validate]
+description = "claude plugin validate --strict on the marketplace and every plugin"
+run = """
+claude plugin validate --strict . && claude plugin validate --strict sdlc
+"""
+
+[tasks."hooks:setup"]
+description = "Point this clone at the committed git hooks"
+run = "git config core.hooksPath .githooks"

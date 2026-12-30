@@ -1,0 +1,30 @@
+# Backticked hyphenated names that are not skills. check-repo.sh treats any
+# other hyphenated backticked name as a skill reference that must resolve, so a
+# renamed skill is caught; add a non-skill name here when a check flags it.
+read-only
+ask-per-item
+commit-msg
+pre-commit
+vite-plus
+aria-label
+github-actions
+github-projects
+timeout-minutes
+min-height
+check-repo
+git-guard
+format-on-write
+card-lint
+profile-lint
+decisions-lint
+clean-verify
+commit-check
+commit-plan
+decision-entry
+closing-report
+scratch-entry
+sdlc-block
+spike-card
+trivial-card
+prefers-reduced-motion
+forced-colors

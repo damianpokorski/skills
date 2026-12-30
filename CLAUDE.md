@@ -1,173 +1,203 @@
 # CLAUDE.md
 
 This repository *is* the SDLC practice: a Claude Code plugin marketplace of
-shared skills. It has no application code, no build, and no test suite. Instead
-it has a correctness bar on prose, because every file here is instructions
-another session will follow.
+shared skills, plus the tool, hooks and templates the skills lean on. It has a
+correctness bar on prose, because every skill file is instructions another
+session will follow, and that bar is a command: `mise run check`.
 
 See [`README.md`](README.md) for the plugin layout and how to install them.
+
+## SDLC
+
+@.claude/sdlc.md
+
+This repository follows its own practice, and the line above keeps its profile
+in context. What is specific to this repository is below.
+
+### Where this repo deviates
+
+- **Coverage gate waived** — shape tests over fixtures; `mise run check` is the
+  gate. D-8
+- **Plugin version bumped by hand** — the manifest is what Claude Code reads;
+  CI checks the bump. D-9
+- **No Dependabot, PR template or CONTRIBUTING** — one maintainer, dev-only
+  dependencies. D-10
+- **No board yet** — remaining work lives in the review reports outside the
+  repo. D-7
 
 ## Layout
 
 ```
-.claude-plugin/marketplace.json    lists every plugin
-<plugin>/.claude-plugin/plugin.json
-<plugin>/references/                shared by two or more of the plugin's skills
-<plugin>/skills/<name>/SKILL.md
-<plugin>/skills/<name>/references/  used by that one skill, loaded on demand
+.claude-plugin/marketplace.json    lists the one plugin
+sdlc/.claude-plugin/plugin.json
+sdlc/references/                   data two or more skills consult: tables, lists, thresholds
+sdlc/templates/                    the shapes skills fill in: card, decision
+entry, findings, profile
+sdlc/skills/<name>/SKILL.md        the procedure; points at a template or a tool
+rather than restating it
+sdlc/skills/<name>/references/     the reasoning behind that one skill, loaded on demand
+sdlc/bin/sdlc                      the tool: lints, doctor, board, gate, commit checks, clean verify
+sdlc/cli/                          its source and tests
+sdlc/hooks/hooks.json              the git guard and format-on-write hooks every consumer gets
+sdlc/scripts/                      the hook scripts and their tests
+sdlc/agents/                       the verifier subagent
+sdlc/evals/                        claude plugin eval cases
+scripts/                           this repository's own checks
+docs/decisions.md                  this repository's own decision log
+docs/site/                         the interactive overview, published by pages.yml
 ```
 
-**Reference data that two skills need goes at the plugin root, not inside
-either skill.** `sdlc-core/references/stack.md` is the example: both
-`project-setup` and `repo-review` read the stack, and putting it inside one of
-them would leave the other borrowing it. Skills link to it as
-`../../references/<file>`, which resolves from any skill directory in the same
-plugin. Put reference data in a file when it is a table or a list someone
-consults; a procedure someone follows stays in the SKILL.md body.
+Five kinds of content, and each has one home:
 
-A plugin directory name, its `plugin.json` `name`, and its entry in
-`marketplace.json` must all agree. A skill's directory name and its frontmatter
-`name` must also agree.
+- **A prohibition** is a hook (`sdlc/hooks/`). "Never push" is enforced by
+  `git-guard.sh`; a skill says so in one clause and does not argue it.
+- **A check** is a tool subcommand (`sdlc/cli/`). A skill says "run
+  `sdlc card lint --ready`" and judges what the tool cannot.
+- **A shape** is a template (`sdlc/templates/`). A skill says which one to
+  fill and does not embed it. The lints read their rules from the templates, so
+  the two cannot disagree.
+- **Data** is a reference file (`sdlc/references/`): a table, a list, a set
+  of thresholds, consulted rather than followed.
+- **Judgment** is the skill body: what to ask, what to weigh, when to stop.
+
+The plugin directory name, its `plugin.json` `name`, and its entry in
+`marketplace.json` must agree. A skill's directory name and its frontmatter
+`name` must also agree. `scripts/check-repo.sh` checks both.
 
 ## Writing a skill
 
 **The description is the trigger.** It decides whether the skill loads at all,
 so it names the situations in the vocabulary work is actually asked for, not a
-summary of the body. Write what it does, when to use it, and — where it would
-otherwise be reached for wrongly — what it is not.
+summary of the body. Target under 400 characters; every description is loaded into every
+session, and the listing has a budget.
 
-**Keep the hard-won specifics.** These skills are valuable because they carry
-what was learned the expensive way: the id that looks right and isn't, the flag
-that must stay on, the type that returns no release. A rewrite that smooths
-those into general advice has destroyed the thing worth keeping. When
-compressing, cut the general and keep the specific.
+**Keep the specific; cut the story about the specific.** These skills are
+valuable because they carry what was learned the expensive way: the id that
+looks right and isn't, the flag that must stay on, the type that returns no
+release. The specific is the part an agent would act on differently, usually
+under fifteen words and never recoverable by reasoning. The story is how it was
+found, which project it happened in, and what it cost. Keep the first; the
+second is provenance, read once and skipped thereafter.
+
+Three tests when editing, in order:
+
+- **Delete it and re-read the rule.** If the rule still tells an agent exactly
+  what to do, the passage was provenance. `check-repo.sh` greps for the usual
+  tells.
+- **Keep the example only where the rule is unusable without it.** A
+  counter-intuitive flag, a non-obvious API shape, an arithmetic case the general
+  statement would be misread as forbidding. State these as rules with the value
+  in them, not as events that happened.
+- **Grep the specific before writing it twice.** A specific restated in a second
+  file is two copies to keep true. Put it where the decision is made and link
+  from everywhere else.
+
+**One exception, because it is provenance and load-bearing anyway.** The
+`verified` / `per schema` marks say where a claim came from, and they decide
+whether an agent fires a destructive mutation on trust. Where a reader needs to
+know how firm a rule is, the provenance stays.
 
 **State what was verified.** Say so where a claim was actually exercised against
 a real system. Say the opposite where it comes from a tool definition and nobody
-has confirmed it. A reader needs to know which is which.
+has confirmed it.
 
 **Project specifics go in the profile, not the skill.** A command, a column
-name, a path, a project number — if it differs per repo, it belongs in that
-repo's `.claude/sdlc.md`. A skill that hardcodes one is a skill that works in
-exactly one repo.
+name, a path, a project number: if it differs per repo, it belongs in that
+repo's `.claude/sdlc.md`.
 
-**End with "What this is not."** Every skill here has one, and it is load-bearing
-— it is how the skills stay separable rather than each growing into the others.
+**A procedure a tool can run is not written as prose.** Before adding a check to
+a skill, ask whether `sdlc` could run it. If yes, add the subcommand and have the
+skill call it. The reasoning is in `sdlc/references/style.md`, "Prefer a
+lint rule to an instruction", and this repository applies it to itself.
+
+**A shape a skill fills goes in `templates/`.** The skill names the template and
+says what each section must hold in one clause. The card template, the decision
+entry, the findings list and the closing report are the four most skills share.
+
+**A repo deviates through `.claude/sdlc.json`, never by editing the plugin**
+(D-4): rule disables with a decision ID, label aliases, template overrides,
+a legacy flag for an old decision log. `sdlc/templates/sdlc.json` is the
+example. Where a consumer needs something none of those can express, that is
+a change here.
+
+**Verified live, 2026-12-30, Claude Code 2.1.278 with `--plugin-dir`:** the
+plugin's `bin/` is on the Bash tool's PATH, `hooks/hooks.json` loads, the git
+guard denies a push with its reason, and `claude plugin eval` accepts the
+case format under `sdlc/evals`. The `SessionStart` hook adds `bin/` to PATH as
+well, for a harness where the first is not true.
+
+**End with "What this is not."** Every skill here has one, and it is load-bearing:
+it is how the skills stay separable rather than each growing into the others.
 
 **No counts, no census, no project names.** A shared file states the lesson, not
-the sample it came from. "Three of four repos leave this unset", "none of these
-repos has one yet", "two of four have it" — all of these are provenance wearing
-a number, and all of them go stale the moment a repo changes. Write what goes
-wrong and why; say "frequently absent — check rather than assume" instead of
-counting. The per-repo facts belong wherever per-repo facts live, never here.
+the sample it came from. "Three of four repos leave this unset" is provenance
+wearing a number and goes stale the moment a repo changes. Write what goes
+wrong and why. `check-repo.sh` greps for the pattern and allowlists the
+normative phrasings; read every hit it reports.
 
-This rule has already been broken once after being corrected, so grep before
-committing:
-
-```sh
-grep -rniE '\b(one|two|three|four|five|[0-9]+|several|most|many|every|all|few|more than one) (of (the )?(four|five) )?(repo|repos|project|projects)\b|none of these repos' \
-  --include='*.md' sdlc-* README.md
-```
-
-**It over-matches on purpose. Read every hit; do not trust the exit code.** A
-narrower pattern that counted only numbers returned clean while "several repos
-leave most formatter options unset" sat in a reference file — a check cheaper
-than the claim it was checking, which is exactly the failure
-`references/verification.md` describes. Widening it costs a dozen lines to read
-and removes the false all-clear.
-
-What a reader has to decide per hit:
-
-- **A census is the violation.** "Several repos leave this unset" is a factual
-  claim about a fleet nobody re-surveyed. It reads as evidence and goes stale in
-  silence.
-- **A normative statement is fine.** "Every repo on these practices carries this"
-  prescribes rather than reports, so it cannot go stale.
-- **An anonymised worked example is fine**, and is often the most valuable thing
-  on the page: "one repo's index still held an example config from before the
-  rename" is a lesson, not a survey.
-
-**Write to ISO 24495-1:2023.** Every file here is read by someone who then has
-to act, so plain language is a correctness property, not a preference. The
-specifics are Part 3 of `sdlc-core/references/style.md`. The habits that slip
-here in particular:
-
-- **The embedded aside.** A pair of em-dashes holds the main clause open while
-  a second one runs. One per paragraph is a tool; one per sentence is a tic.
-- **The double negative.** "Record every deviation" beats "a deviation that is
-  not recorded is not a choice".
-- **Reasoning before instruction.** Put what to do first; a reader who already
-  agrees can then stop.
-
-Measurable, so measure rather than guess:
-
-```sh
-# em-dashes per 100 words, worst first — a figure above ~1.5 is a rewrite signal
-for f in $(git ls-files '*.md'); do
-  w=$(wc -w < "$f"); d=$(grep -o '—' "$f" | wc -l)
-  [ "$w" -gt 200 ] && printf '%5.1f  %s\n' "$(echo "scale=2;100*$d/$w" | bc)" "$f"
-done | sort -rn | head
-```
-
-**Prefer a lint rule to an instruction.** Before writing a convention into a
-skill, ask whether a static analyser could check it instead. A rule cannot be
-forgotten, names the file and line, and costs no context — a written convention
-is spent on every turn that loads it. This applies to the rules these skills
-*recommend*, and to this repository's own (the no-emoji and no-census rules
-below are both greppable, and the grep is given).
+**Write to ISO 24495-1:2023.** Plain language is a correctness property here.
+The specifics are Part 3 of `sdlc/references/style.md`. Two of them are
+measured: em-dashes per 100 words (fail above 1.5) and the share of sentences
+over 30 words (warn above 25%).
 
 **No emoji.** Not in a skill, not in a commit message.
 
 ## Cross-references
 
-Skills reference each other by bare name — `feature-work`, `decision-log` — not
-by path, because a path changes when a skill moves between plugins.
+Skills reference each other by bare name, `feature-work`, `decision-log`, not
+by path.
 
-**References cross plugin boundaries, and that's intended.**
-`card-contract` lives in `sdlc-core` and names `feature-definition` and
-`feature-work` from `sdlc-delivery`, because it is one contract read from both
-ends. The cost is that a reference can point at a skill the project hasn't
-installed, so **a cross-plugin reference must degrade gracefully**: the sentence
-around it still has to make sense to a reader who can't follow it. Write "the
-closing pass in `card-contract`" and then say what the pass does, rather
-than "see `card-contract`" and stopping.
+**Reference files are linked** with a relative path,
+`../../references/<file>.md` from a skill, `<file>.md` from another reference.
+A bare `` `references/<file>.md` `` resolves to a directory that does not
+exist, and `check-repo.sh` rejects it.
 
-When a reference is added, check the target still exists and still covers what
-the reference claims.
+**Templates and the tool are cited by name.** `templates/card.md`,
+`sdlc card lint`. `check-repo.sh` checks that a cited template exists.
+
+A project that does not need a skill switches it off in `.claude/sdlc.md`, with
+`Visual surface: none`, rather than by not installing anything.
+
+**Say what the target does, in the citing sentence.** "The closing pass in
+`card-contract`" tells a reader what they are being sent to; "see
+`card-contract`" makes them go and find out. One clause, then the pointer.
 
 ## Changing a skill
 
-Change it **here**, never in a project's local copy — divergent copies of the
-same skill are the problem this repository exists to solve.
+Change it **here**, never in a project's local copy.
 
-Before saying a change is done:
+The bar is `mise run check`, and CI runs the same thing. It covers:
 
-- Every `.json` parses.
-- Every `SKILL.md` has frontmatter with `name` and `description`, and `name`
-  matches its directory.
-- Every bare-name cross-reference resolves to a skill that exists.
-- Every plugin in `marketplace.json` has a directory and a `plugin.json`.
+- `scripts/check-repo.sh`: manifests parse and agree; every skill has
+  frontmatter, a matching name and a "What this is not"; every link, bare-name
+  skill reference, `references/` spelling and cross-plugin citation resolves;
+  the README's "Read by" column matches who actually cites each file; no
+  census, no provenance tells, no emoji; em-dash density and sentence length.
+- `markdownlint-cli2` and `cspell` (en-GB, project words in `cspell.json`).
+- `shellcheck` on the scripts, and `bun test` on the hook scripts and the tool.
+- `claude plugin validate --strict` on the marketplace and the plugin, where
+  the `claude` CLI is present (CI installs it; `lint:sh` likewise skips where
+  shellcheck is absent and CI runs it).
 
-```sh
-for f in .claude-plugin/marketplace.json */.claude-plugin/plugin.json; do
-  python3 -c "import json;json.load(open('$f'))" || echo "INVALID: $f"
-done
-```
-
-Bump the plugin's `version` when its skills change meaningfully.
+Bump the plugin's `version` when its files change. CI fails a PR that changes
+files under `sdlc/` without bumping it. A change to a template or a lint rule
+is a change to every consumer and gets a minor bump; a change a consumer must
+act on, such as a renamed profile field, gets a major one.
 
 ## Version control
 
-Standard practice: **read git history, never write to it** —
-unless commit authority was established for the current work item, per
-`feature-work`'s Step 0. Pushing, PRs, tags and releases are never permitted.
+**Read git history, never write to it**, unless commit authority was
+established for the current work item, per `feature-work`'s Step 0. The
+`sdlc` git guard denies pushes, tags, releases, PRs, history rewrites and
+blanket staging in every repo that has the plugin enabled, including this one.
 
 No attribution in commit messages: no `Co-Authored-By`, no "Generated with",
 nothing equivalent.
 
-Commits follow Conventional Commits. There is no commitlint hook here yet, so
-the format is a convention rather than an enforced one — `feat(sdlc-core):`,
-`docs(readme):`, with the plugin as the scope.
+Commits follow Conventional Commits, enforced by commitlint in
+`.githooks/commit-msg`. Install it in this clone with `mise run hooks:setup`.
+The scope is the area touched: `feat(cli):`, `fix(hooks):`, `docs(readme):`,
+or a skill name.
 
 ## Backlog
 

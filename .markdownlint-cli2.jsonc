@@ -1,0 +1,5 @@
+{
+  // Rules are in .markdownlint.jsonc so a directory can extend them.
+  "config": { "extends": ".markdownlint.jsonc" },
+  "ignores": ["node_modules/**", "**/fixtures/**"]
+}

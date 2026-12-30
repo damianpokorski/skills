@@ -1,0 +1,69 @@
+# CI for the skills marketplace itself: the correctness bar on prose, the
+# plugin manifests, the hook scripts and the sdlc tool's tests.
+#
+# DRAFT: run it once on a branch before relying on it. Pin every action to a
+# commit SHA (the version is the trailing comment) before this merges; tags are
+# used here only so the file is readable while it is being tried out.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4 # pin: 11bd71901bbe5b1630ceea73d27597364c9af683 is v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@v2 # pin to a SHA before merging
+        with:
+          install: true
+          cache: true
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Prose and structure checks
+        run: scripts/check-repo.sh
+
+      - name: Markdown lint
+        run: mise run lint:md
+
+      - name: Spelling
+        run: mise run spell
+
+      - name: Shell scripts
+        run: mise run lint:sh
+
+      - name: Hook scripts behave
+        run: mise run test:hooks
+
+      - name: sdlc tool tests
+        run: mise run test
+
+      - name: Plugin manifests (strict)
+        run: |
+          npx -y @anthropic-ai/claude-code@latest plugin validate --strict . || exit 1
+          npx -y @anthropic-ai/claude-code@latest plugin validate --strict sdlc || exit 1
+
+      - name: Commit messages (PRs only)
+        if: github.event_name == 'pull_request'
+        run: bunx commitlint --from "${{ github.event.pull_request.base.sha }}" --to HEAD --verbose
+
+      - name: Plugin version bumped when its files changed (PRs only)
+        if: github.event_name == 'pull_request'
+        run: scripts/check-version-bump.sh "${{ github.event.pull_request.base.sha }}"

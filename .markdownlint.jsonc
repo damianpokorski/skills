@@ -1,0 +1,16 @@
+{
+  // Markdown structure rules for this repository. Prose rules live in
+  // scripts/check-repo.sh because markdownlint cannot express them.
+  "default": true,
+  "MD013": { "line_length": 100, "tables": false, "code_blocks": false, "headings": false },
+  // Template placeholders are written as <angle brackets>.
+  "MD033": false,
+  // Fenced blocks that show a card or profile body are markdown-in-markdown
+  // and a language tag adds nothing a reader needs.
+  "MD040": false,
+  // A heading ending in a question mark is a question.
+  "MD026": { "punctuation": ".,;:!" },
+  "MD024": { "siblings_only": true },
+  // A decision log is a level-1 title over level-3 entries, by template.
+  "MD001": false
+}

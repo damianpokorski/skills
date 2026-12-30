@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Rejects a commit message that does not parse as a Conventional Commit.
+# Install into this clone with: mise run hooks:setup
+exec bunx commitlint --edit "$1"

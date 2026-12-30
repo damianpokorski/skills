@@ -1,0 +1,4 @@
+node_modules/
+.scratch/
+sdlc/evals/results/
+.claude/settings.local.json
