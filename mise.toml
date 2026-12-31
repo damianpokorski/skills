@@ -4,6 +4,7 @@
 [tools]
 bun = "1.4.2"
 node = "24"
+shellcheck = "0.11.0"
 
 [tasks.check]
 description = "The whole gate: prose rules, markdown lint, spelling, shell, hooks, tool tests"

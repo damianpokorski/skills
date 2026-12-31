@@ -10,7 +10,7 @@
 # Thresholds are at the top so a change to the bar is a one-line diff.
 
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 EMDASH_MAX=1.5          # em-dashes per 100 words, files over 200 words
 DESC_WARN=500           # characters; the hard cap in Claude Code is 1536
@@ -24,7 +24,7 @@ ok()   { printf 'ok    %s\n' "$*"; }
 
 md_files() { git ls-files --cached --others --exclude-standard -- '*.md' | grep -v '/fixtures/' | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done; }
 skill_files() { ls sdlc/skills/*/SKILL.md; }
-skills() { ls -d sdlc/skills/*/ | xargs -n1 basename | sort; }
+skills() { for d in sdlc/skills/*/; do basename "$d"; done | sort; }
 
 # ---------------------------------------------------------------- manifests
 for f in .claude-plugin/marketplace.json */.claude-plugin/plugin.json sdlc/hooks/hooks.json; do
@@ -135,7 +135,8 @@ done
 ok "em-dash density"
 
 # sentence length (warn only)
-python3 - "$LONG_SENTENCE_WARN" <<'EOF' $(md_files | grep -v /templates/)
+mapfile -t prose_files < <(md_files | grep -v /templates/)
+python3 - "$LONG_SENTENCE_WARN" "${prose_files[@]}" <<'EOF'
 import re,sys
 limit=float(sys.argv[1]); files=sys.argv[2:]
 for f in files:
@@ -154,9 +155,11 @@ if [ "${1:-}" = "--metrics" ]; then
     l=$(wc -l < "$f"); w=$(wc -w < "$f"); d=$(grep -o '—' "$f" | wc -l)
     printf '%-56s %5d %6d %8.0f %6.2f\n' "$f" "$l" "$w" "$(awk -v w=$w 'BEGIN{print w*1.35}')" "$(awk -v d=$d -v w=$w 'BEGIN{if(w>0)printf "%.2f",100*d/w;else print 0}')"
   done | sort -k3 -rn
-  echo; printf 'TOTAL words %d  ~tokens %.0f\n' "$(cat $(md_files) | wc -w)" "$(awk -v w=$(cat $(md_files) | wc -w) 'BEGIN{print w*1.35}')"
-  printf 'skill bodies words %d\n' "$(cat $(skill_files) | wc -w)"
-  printf 'descriptions words %d chars %d\n' "$(for f in $(skill_files); do sed -n 's/^description: *//p' $f; done | wc -w)" "$(for f in $(skill_files); do sed -n 's/^description: *//p' $f; done | wc -c)"
+  total=$(md_files | xargs cat | wc -w)
+  echo; printf 'TOTAL words %d  ~tokens %.0f\n' "$total" "$(awk -v w="$total" 'BEGIN{print w*1.35}')"
+  printf 'skill bodies words %d\n' "$(skill_files | xargs cat | wc -w)"
+  descriptions() { skill_files | while IFS= read -r f; do sed -n 's/^description: *//p' "$f"; done; }
+  printf 'descriptions words %d chars %d\n' "$(descriptions | wc -w)" "$(descriptions | wc -c)"
 fi
 
 echo
