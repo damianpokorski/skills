@@ -28,7 +28,7 @@
 - **Never, regardless:** push, PR, merge, tag, release, branch delete, any remote-touching `gh` command
 - **Attribution in commit messages:** none
 - **Hooks:** `.githooks/` via core.hooksPath
-- **Hooks installed in THIS clone:** no (run `mise run hooks:setup`)
+- **Hooks installed in THIS clone:** yes (`.githooks/`: pre-commit runs the gate, commit-msg runs commitlint)
 - **Format on write:** none (no Biome here; the plugin hook does nothing without a biome.json)
 - **Hook install:** `mise run hooks:setup`
 - **Commitlint config:** `commitlint.config.js`, @commitlint/config-conventional, no scope enum

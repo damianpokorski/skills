@@ -195,7 +195,9 @@ No attribution in commit messages: no `Co-Authored-By`, no "Generated with",
 nothing equivalent.
 
 Commits follow Conventional Commits, enforced by commitlint in
-`.githooks/commit-msg`. Install it in this clone with `mise run hooks:setup`.
+`.githooks/commit-msg`, and `.githooks/pre-commit` runs `mise run check` so a
+gate failure stops the commit rather than CI. Install both in this clone with
+`mise run hooks:setup`.
 The scope is the area touched: `feat(cli):`, `fix(hooks):`, `docs(readme):`,
 or a skill name.
 
