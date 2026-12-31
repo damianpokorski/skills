@@ -174,7 +174,8 @@ The bar is `mise run check`, and CI runs the same thing. It covers:
   the README's "Read by" column matches who actually cites each file; no
   census, no provenance tells, no emoji; em-dash density and sentence length.
 - `markdownlint-cli2` and `cspell` (en-GB, project words in `cspell.json`).
-- `shellcheck` on the scripts, and `bun test` on the hook scripts and the tool.
+- `shellcheck` on the scripts, `actionlint` on the workflows, and `bun test` on
+  the hook scripts and the tool.
 - `claude plugin validate --strict` on the marketplace and the plugin, where
   the `claude` CLI is present (CI installs it; `lint:sh` likewise skips where
   shellcheck is absent and CI runs it).
