@@ -8,19 +8,45 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Chakra+Petch:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
-  :root { /* one dark neon world: the whole flow as a flat map on top, one skill's operations underneath */
+  :root { /* the whole flow as a flat map on top, one skill's operations underneath; neon by default, a clean blue light theme on request */
     --bg: #07031a; --panel: #0d0630; --line: rgba(255, 255, 255, .13); --text: #f3ecff; --text-2: #b9a9e6; --text-3: #9486c9;
     --setup: #ffd166; --define: #ff3cac; --build: #2bf0ff; --wrap: #b16cff;
-    --dev: #ffb86b; --board: #4da3ff; --gate: #3dff9a; --def: #c77dff;
+    --dev: #ffb86b; --board: #4da3ff; --gate: #3dff9a; --def: #c77dff; --tree: #e8e3ff;
+    --human-fill: #1c0f2c; --name: #ffffff; --human-text: #ffe6c7; --gate-text: #d2ffe8; --note-fill: #ffffff; --note-stroke: #120838;
+    --bead: #ffffff; --on-accent: #10062a; --rail-fill: rgba(255, 255, 255, .03);
+    --code: #d9fbff; --code-bg: rgba(43, 240, 255, .09); --code-line: rgba(43, 240, 255, .2);
+    --map-top: #0b0428; --map-bottom: #07031a; --panel-glass: rgba(13, 6, 48, .8); --op-bg: rgba(7, 3, 26, .6); --glow: 100%;
     --display: "Orbitron", "Chakra Petch", "Segoe UI", sans-serif; --body: "Chakra Petch", "Segoe UI", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
     color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f4f7fd; --panel: #ffffff; --line: rgba(20, 45, 90, .16); --text: #122038; --text-2: #3c4d6e; --text-3: #66789a;
+      --setup: #b26a00; --define: #c42a6b; --build: #1664d8; --wrap: #6b43d6;
+      --dev: #c56a00; --board: #1664d8; --gate: #15875a; --def: #6b43d6; --tree: #4a5a7a;
+      --human-fill: #fff4e5; --name: #122038; --human-text: #5a3b00; --gate-text: #0d5c3c; --note-fill: #122038; --note-stroke: #ffffff;
+      --bead: #1664d8; --on-accent: #ffffff; --rail-fill: rgba(18, 32, 56, .03);
+      --code: #0b3d91; --code-bg: rgba(22, 100, 216, .08); --code-line: rgba(22, 100, 216, .25);
+      --map-top: #ffffff; --map-bottom: #eaf0fa; --panel-glass: rgba(255, 255, 255, .9); --op-bg: #f7f9fd; --glow: 0%;
+      color-scheme: light;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f7fd; --panel: #ffffff; --line: rgba(20, 45, 90, .16); --text: #122038; --text-2: #3c4d6e; --text-3: #66789a;
+    --setup: #b26a00; --define: #c42a6b; --build: #1664d8; --wrap: #6b43d6;
+    --dev: #c56a00; --board: #1664d8; --gate: #15875a; --def: #6b43d6; --tree: #4a5a7a;
+    --human-fill: #fff4e5; --name: #122038; --human-text: #5a3b00; --gate-text: #0d5c3c; --note-fill: #122038; --note-stroke: #ffffff;
+    --bead: #1664d8; --on-accent: #ffffff; --rail-fill: rgba(18, 32, 56, .03);
+    --code: #0b3d91; --code-bg: rgba(22, 100, 216, .08); --code-line: rgba(22, 100, 216, .25);
+    --map-top: #ffffff; --map-bottom: #eaf0fa; --panel-glass: rgba(255, 255, 255, .9); --op-bg: #f7f9fd; --glow: 0%;
+    color-scheme: light;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--body); padding: 0 16px 32px; }
   .wrap { max-width: 1640px; margin: 0 auto; display: grid; gap: 14px; }
-  code { font: 500 .88em var(--mono); color: #d9fbff; background: rgba(43, 240, 255, .09); border: 1px solid rgba(43, 240, 255, .2); padding: 0 4px; border-radius: 3px; overflow-wrap: anywhere; }
+  code { font: 500 .88em var(--mono); color: var(--code); background: var(--code-bg); border: 1px solid var(--code-line); padding: 0 4px; border-radius: 3px; overflow-wrap: anywhere; }
   button { font: inherit; color: inherit; }
-  :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -29,17 +55,19 @@
 
 <style>
   .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding-top: 14px; }
-  .brand { margin: 0; font: 800 15px/1 var(--display); letter-spacing: .28em; text-transform: uppercase; color: #fff; text-shadow: 0 0 14px var(--define); }
+  .brand { margin: 0; font: 800 15px/1 var(--display); letter-spacing: .28em; text-transform: uppercase; color: var(--text); text-shadow: 0 0 14px color-mix(in srgb, var(--define) var(--glow), transparent); }
   .brand small { font: 400 12px/1 var(--body); letter-spacing: .06em; text-transform: none; color: var(--text-3); margin-left: 10px; text-shadow: none; }
   .chapters { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
   .chapters button { font: 600 11px/1 var(--display); letter-spacing: .18em; text-transform: uppercase; color: var(--c); background: transparent; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); border-radius: 3px; padding: 9px 12px; cursor: pointer; }
   .chapters button:hover { box-shadow: 0 0 12px color-mix(in srgb, var(--c) 60%, transparent); }
-  .chapters button[aria-current="true"] { color: #10062a; background: var(--c); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 55%, transparent); }
+  .chapters button[aria-current="true"] { color: var(--on-accent); background: var(--c); box-shadow: 0 0 16px color-mix(in srgb, var(--c) calc(var(--glow) * .55), transparent); }
   .transport { display: flex; align-items: center; gap: 6px; }
   .transport button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent; cursor: pointer; display: grid; place-items: center; }
   .transport button:hover { border-color: var(--build); box-shadow: 0 0 10px var(--build); }
   .transport svg { width: 13px; height: 13px; fill: currentColor; }
   .counter { font: 500 12px/1 var(--mono); color: var(--text-3); min-width: 54px; text-align: center; font-variant-numeric: tabular-nums; }
+  .theme { font: 600 10.5px/1 var(--display); letter-spacing: .18em; text-transform: uppercase; color: var(--text-2); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 9px 12px; cursor: pointer; }
+  .theme:hover { border-color: var(--build); color: var(--text); }
 </style>
 <header class="top">
   <p class="brand">sdlc<small>flow map: from an idea to a drafted commit</small></p>
@@ -50,40 +78,41 @@
     <button type="button" id="next" aria-label="Next stop"><svg viewBox="0 0 16 16"><path d="M5 2v12l7-6z"/></svg></button>
     <span class="counter" id="counter">1 / 17</span>
   </div>
+  <button type="button" class="theme" id="theme" aria-pressed="false">Light</button>
 </header>
 
 <style>
   .mapwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background:
-    linear-gradient(rgba(255, 60, 172, .06) 1px, transparent 1px) 0 0 / 100% 36px,
-    linear-gradient(90deg, rgba(255, 60, 172, .06) 1px, transparent 1px) 0 0 / 36px 100%,
-    linear-gradient(180deg, #0b0428, #07031a); }
+    linear-gradient(color-mix(in srgb, var(--define) 6%, transparent) 1px, transparent 1px) 0 0 / 100% 36px,
+    linear-gradient(90deg, color-mix(in srgb, var(--define) 6%, transparent) 1px, transparent 1px) 0 0 / 36px 100%,
+    linear-gradient(180deg, var(--map-top), var(--map-bottom)); }
   .map { display: block; width: 100%; min-width: 1280px; height: auto; }
   .map text { user-select: none; }
-  .t-name { font: 600 15px var(--body); fill: #fff; }
-  .t-human { font: 500 12.5px var(--body); fill: #ffe6c7; }
+  .t-name { font: 600 15px var(--body); fill: var(--name); }
+  .t-human { font: 500 12.5px var(--body); fill: var(--human-text); }
   .t-out { font: 500 12px var(--body); fill: var(--text-2); }
-  .t-gate { font: 600 12.5px var(--body); fill: #d2ffe8; }
+  .t-gate { font: 600 12.5px var(--body); fill: var(--gate-text); }
   .t-cmd { font: 500 11px var(--mono); fill: var(--gate); }
   .t-lab { font: 500 11.5px var(--mono); fill: var(--text-2); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
   .t-ch { font: 800 13px var(--display); letter-spacing: .22em; fill: var(--c); }
   .t-ch tspan { font: 400 12px var(--body); letter-spacing: .04em; fill: var(--text-3); }
   .t-lane { font: 600 10px var(--display); letter-spacing: .2em; fill: var(--text-3); }
-  .t-rail { font: 600 13px var(--body); fill: #fff; }
+  .t-rail { font: 600 13px var(--body); fill: var(--name); }
   .t-railsub { font: 500 10.5px var(--mono); fill: var(--c); }
-  .t-note { font: 500 11px var(--mono); fill: #fff; paint-order: stroke; stroke: #120838; stroke-width: 5px; stroke-linejoin: round; }
+  .t-note { font: 500 11px var(--mono); fill: var(--note-fill); paint-order: stroke; stroke: var(--note-stroke); stroke-width: 5px; stroke-linejoin: round; }
   .zone { fill: var(--c); fill-opacity: .045; stroke: var(--c); stroke-opacity: .26; }
-  .rail { fill: #fff; fill-opacity: .03; stroke: var(--c); stroke-opacity: .38; transition: stroke-opacity .25s, fill-opacity .25s; }
+  .rail { fill: var(--rail-fill); stroke: var(--c); stroke-opacity: .38; transition: stroke-opacity .25s, fill-opacity .25s; }
   .rail.on { stroke-opacity: 1; fill: var(--c); fill-opacity: .1; }
   .wall { stroke: var(--gate); stroke-width: 1.5; }
   .node { cursor: pointer; outline: none; transition: opacity .25s; }
   .node.static { cursor: default; }
   .node .body { fill: var(--panel); stroke: var(--c); stroke-width: 1.5; transition: fill .25s; }
-  .node.human .body { fill: #1c0f2c; }
+  .node.human .body { fill: var(--human-fill); }
   .node.outside .body { fill: transparent; stroke: var(--text-3); stroke-dasharray: 4 3; }
   .node .glow { fill: none; stroke: var(--c); stroke-width: 6; opacity: .14; transition: opacity .25s; }
   .node .mark { fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .node:not(.static):hover .glow, .node:focus-visible .glow { opacity: .55; }
-  .node:focus-visible .body { stroke: #fff; }
+  .node:focus-visible .body { stroke: var(--text); }
   .node.cur .glow { opacity: .9; animation: pulse 1.8s ease-in-out infinite; }
   .node.cur .body { stroke-width: 2.4; fill: color-mix(in srgb, var(--c) 16%, var(--panel)); }
   .edge { fill: none; stroke-width: 1.7; transition: opacity .25s; }
@@ -91,10 +120,10 @@
   .edge.back { stroke: var(--define); stroke-dasharray: 5 4; } .edge.side { stroke: var(--build); stroke-dasharray: 5 4; }
   .elab { transition: opacity .25s; }
   .labbg { fill: var(--bg); }
-  .beads { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1 30; animation: flow 1.5s linear infinite; opacity: .9; transition: opacity .25s; }
+  .beads { fill: none; stroke: var(--bead); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1 30; animation: flow 1.5s linear infinite; opacity: .9; transition: opacity .25s; }
   .dot { opacity: .5; transition: opacity .25s; }
   .dot .f { fill: var(--c); } .dot .o { fill: var(--bg); stroke: var(--c); stroke-width: 1.8; }
-  .seg { stroke: #fff; stroke-opacity: .6; stroke-width: 1.3; stroke-dasharray: 2 3; opacity: 0; transition: opacity .25s; }
+  .seg { stroke: var(--text); stroke-opacity: .6; stroke-width: 1.3; stroke-dasharray: 2 3; opacity: 0; transition: opacity .25s; }
   .note { opacity: 0; transition: opacity .25s; }
   .io.lit .seg, .seg.on, .io.lit .note, .io.lit .dot, .dot.on { opacity: 1; }
   .map.sel .node:not(.lit) { opacity: .3; }
@@ -111,33 +140,33 @@
   <svg class="map" id="map" viewBox="0 0 1600 576" role="group" aria-label="Flow map of the sdlc skills: setup, define, build and wrap up run left to right over four shared stores."></svg>
 </div>
 <ul class="legend" aria-label="How to read the map">
-  <li><svg viewBox="0 0 22 14"><rect x="1" y="1" width="20" height="12" rx="3" fill="#0d0630" stroke="#2bf0ff" stroke-width="1.5"/></svg>skill</li>
-  <li><svg viewBox="0 0 22 14"><path d="M11 1 18 7 11 13 4 7z" fill="#0d0630" stroke="#3dff9a" stroke-width="1.5"/></svg>gate: nothing passes on trust</li>
-  <li><svg viewBox="0 0 22 14"><rect x="1" y="2" width="20" height="10" rx="5" fill="#1c0f2c" stroke="#ffb86b" stroke-width="1.5"/></svg>the engineer decides</li>
-  <li><svg viewBox="0 0 22 14"><circle cx="6" cy="7" r="4" fill="#fff"/><circle cx="16" cy="7" r="3.4" fill="none" stroke="#fff" stroke-width="1.6"/></svg>writes / reads a shared store</li>
-  <li><svg viewBox="0 0 22 14"><path d="M1 7h20" stroke="#ff3cac" stroke-width="1.7" stroke-dasharray="4 3"/></svg>comes back as a card</li>
+  <li><svg viewBox="0 0 22 14"><rect x="1" y="1" width="20" height="12" rx="3" fill="var(--panel)" stroke="var(--build)" stroke-width="1.5"/></svg>skill</li>
+  <li><svg viewBox="0 0 22 14"><path d="M11 1 18 7 11 13 4 7z" fill="var(--panel)" stroke="var(--gate)" stroke-width="1.5"/></svg>gate: nothing passes on trust</li>
+  <li><svg viewBox="0 0 22 14"><rect x="1" y="2" width="20" height="10" rx="5" fill="var(--human-fill)" stroke="var(--dev)" stroke-width="1.5"/></svg>the engineer decides</li>
+  <li><svg viewBox="0 0 22 14"><circle cx="6" cy="7" r="4" fill="var(--text)"/><circle cx="16" cy="7" r="3.4" fill="none" stroke="var(--text)" stroke-width="1.6"/></svg>writes / reads a shared store</li>
+  <li><svg viewBox="0 0 22 14"><path d="M1 7h20" stroke="var(--define)" stroke-width="1.7" stroke-dasharray="4 3"/></svg>comes back as a card</li>
 </ul>
 
 <style>
-  .inspector { --accent: var(--define); position: relative; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; background: rgba(13, 6, 48, .8); padding: 18px 20px 20px; box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 16%, transparent); overflow: hidden; }
+  .inspector { --accent: var(--define); position: relative; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; background: var(--panel-glass); padding: 18px 20px 20px; box-shadow: 0 0 30px color-mix(in srgb, var(--accent) calc(var(--glow) * .16), transparent); overflow: hidden; }
   .bar { position: absolute; left: 0; top: 0; height: 2px; width: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
   .bar.run { animation: fill linear forwards; }
   @keyframes fill { to { transform: scaleX(1); } }
   .eyebrow { font: 600 10.5px/1 var(--display); letter-spacing: .26em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
   .eyebrow span { color: var(--text-3); letter-spacing: .12em; }
-  .inspector h1 { font: 800 clamp(19px, 2.1vw, 25px)/1.15 var(--display); margin: 0 0 6px; color: #fff; text-wrap: balance; text-shadow: 0 0 16px color-mix(in srgb, var(--accent) 60%, transparent); }
+  .inspector h1 { font: 800 clamp(19px, 2.1vw, 25px)/1.15 var(--display); margin: 0 0 6px; color: var(--text); text-wrap: balance; text-shadow: 0 0 16px color-mix(in srgb, var(--accent) calc(var(--glow) * .6), transparent); }
   .lede { margin: 0 0 16px; color: var(--text-2); max-width: 78ch; }
   .ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
   @media (min-width: 1240px) { .ops { grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); } }
-  .op { border: 1px solid var(--line); border-top: 2px solid var(--c); border-radius: 6px; background: rgba(7, 3, 26, .6); padding: 12px 14px 14px; text-align: left; }
+  .op { border: 1px solid var(--line); border-top: 2px solid var(--c); border-radius: 6px; background: var(--op-bg); padding: 12px 14px 14px; text-align: left; }
   .op h2 { display: flex; align-items: center; gap: 8px; font: 600 10.5px/1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--c); margin: 0 0 10px; }
-  .op h2::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+  .op h2::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px color-mix(in srgb, var(--c) var(--glow), transparent); flex: none; }
   .op ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
   .op li { font-size: 14px; line-height: 1.4; padding-left: 12px; border-left: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
   .op.empty { opacity: .5; }
   .op.empty p { margin: 0; font-size: 13.5px; color: var(--text-3); }
   button.op { cursor: pointer; display: flex; flex-direction: column; justify-content: flex-start; }
-  button.op:hover { box-shadow: 0 0 14px color-mix(in srgb, var(--c) 45%, transparent); }
+  button.op:hover { box-shadow: 0 0 14px color-mix(in srgb, var(--c) 45%, transparent); border-color: var(--c); }
   button.op p { margin: 0 0 10px; font-size: 14px; color: var(--text); }
   .op .skills { font: 500 12px/1.5 var(--mono); color: var(--text-2); margin: 0; }
   .hint { margin: 14px 0 0; font: 500 12px/1.4 var(--mono); color: var(--text-3); }
@@ -154,17 +183,17 @@
 (function () {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const CH = {
-    setup:  { name: "Setup",   sub: "once per repository", color: "#ffd166", x0: 142,  x1: 412 },
-    define: { name: "Define",  sub: "per idea",            color: "#ff3cac", x0: 412,  x1: 688 },
-    build:  { name: "Build",   sub: "per card",            color: "#2bf0ff", x0: 688,  x1: 1084 },
-    wrap:   { name: "Wrap up", sub: "per card",            color: "#b16cff", x0: 1084, x1: 1462 },
+    setup:  { name: "Setup",   sub: "once per repository", color: "var(--setup)",  x0: 142,  x1: 412 },
+    define: { name: "Define",  sub: "per idea",            color: "var(--define)", x0: 412,  x1: 688 },
+    build:  { name: "Build",   sub: "per card",            color: "var(--build)",  x0: 688,  x1: 1084 },
+    wrap:   { name: "Wrap up", sub: "per card",            color: "var(--wrap)",   x0: 1084, x1: 1462 },
   };
-  const LANES = [["reads", "Reads", "#c77dff"], ["decides", "Engineer decides", "#ffb86b"], ["checks", "Gate or check", "#3dff9a"], ["board", "Board", "#4da3ff"], ["out", "Comes out", "#ffffff"]];
+  const LANES = [["reads", "Reads", "var(--def)"], ["decides", "Engineer decides", "var(--dev)"], ["checks", "Gate or check", "var(--gate)"], ["board", "Board", "var(--board)"], ["out", "Comes out", "var(--text)"]];
   const RAILS = [
-    { id: "profile", name: "Profile",      sub: ".claude/sdlc.md",  color: "#ffd166", stop: "project-setup" },
-    { id: "log",     name: "Decision log", sub: "decision-log",     color: "#c77dff", stop: "decision-log" },
-    { id: "board",   name: "Board",        sub: "project-board",    color: "#4da3ff", stop: "project-board" },
-    { id: "tree",    name: "Working tree", sub: "code, tests, docs", color: "#e8e3ff", stop: null },
+    { id: "profile", name: "Profile",      sub: ".claude/sdlc.md",  color: "var(--setup)", stop: "project-setup" },
+    { id: "log",     name: "Decision log", sub: "decision-log",     color: "var(--def)",   stop: "decision-log" },
+    { id: "board",   name: "Board",        sub: "project-board",    color: "var(--board)", stop: "project-board" },
+    { id: "tree",    name: "Working tree", sub: "code, tests, docs", color: "var(--tree)", stop: null },
   ];
   RAILS.forEach((r, i) => { r.y = 380 + i * 42; r.cy = r.y + 17; r.k = i; });
 
@@ -380,7 +409,7 @@
   const bottom = (n) => (n.t === "gate" || n.t === "agent") ? n.y + 60 : n.y + height(n) / 2;
 
   const defs = el("defs", {}, svg);
-  [["flow", "#2bf0ff"], ["human", "#ffb86b"], ["back", "#ff3cac"], ["side", "#2bf0ff"]].forEach(([id, c]) => {
+  [["flow", "var(--build)"], ["human", "var(--dev)"], ["back", "var(--define)"], ["side", "var(--build)"]].forEach(([id, c]) => {
     const m = el("marker", { id: "m-" + id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }, defs);
     el("path", { d: "M0,0 L10,5 L0,10 z", fill: c }, m);
   });
@@ -397,7 +426,7 @@
 
   // the wall: the suite stops at a local commit
   el("path", { class: "wall", d: "M1462,62 V180 M1462,212 V548 M1466,62 V180 M1466,212 V548" }, gZones);
-  el("text", { class: "t-lane", x: 1478, y: 262, style: "fill:#3dff9a" }, gZones, "GIT GUARD");
+  el("text", { class: "t-lane", x: 1478, y: 262, style: "fill:var(--gate)" }, gZones, "GIT GUARD");
   ["Push, PR, merge,", "release and deploy", "stay with a person."].forEach((s, i) => el("text", { class: "t-out", x: 1478, y: 284 + i * 17, "data-fit": 112 }, gZones, s));
   el("text", { class: "t-lab", x: 1456, y: 566, "text-anchor": "end" }, gZones, "git guard hook: push, PR, tag, release, history rewrites and blanket staging are denied, whatever the commit authority");
 
@@ -429,7 +458,7 @@
   // nodes
   Object.keys(N).forEach(id => {
     const n = N[id]; if (n.t === "rail") return;
-    const color = n.t === "human" ? "#ffb86b" : n.t === "outside" ? "#9486c9" : (n.t === "gate" || n.t === "agent") ? "#3dff9a" : CH[n.ch].color;
+    const color = n.t === "human" ? "var(--dev)" : n.t === "outside" ? "var(--text-3)" : (n.t === "gate" || n.t === "agent") ? "var(--gate)" : CH[n.ch].color;
     const kind = { skill: "skill", gate: "gate", agent: "agent", human: "engineer", outside: "engineer, outside the suite" }[n.t];
     const g = el("g", { class: "node " + n.t, "data-id": id, "data-stop": n.stop, tabindex: 0, role: "button", style: "--c:" + color, "aria-label": [].concat(n.label).join(" ") + ", " + kind }, gNodes);
     const x = n.x, y = n.y, h = height(n);
@@ -501,14 +530,14 @@
   const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const md = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>");
 
-  [["overview", "Whole map", "#ffffff"]].concat(Object.keys(CH).map(k => [k, CH[k].name, CH[k].color])).forEach(([k, name, c]) => {
+  [["overview", "Whole map", "var(--text)"]].concat(Object.keys(CH).map(k => [k, CH[k].name, CH[k].color])).forEach(([k, name, c]) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.dataset.ch = k; b.style.setProperty("--c", c);
     b.addEventListener("click", () => goTo(k === "overview" ? 0 : STOPS.findIndex(s => s.ch === k)));
     chaptersEl.appendChild(b);
   });
 
   function renderDetail(i) {
-    const s = STOPS[i], color = s.ch ? CH[s.ch].color : "#ff3cac";
+    const s = STOPS[i], color = s.ch ? CH[s.ch].color : "var(--define)";
     inspector.style.setProperty("--accent", color);
     let html = `<p class="eyebrow">${s.ch ? CH[s.ch].name + " <span>· " + CH[s.ch].sub + (s.by ? " · " + esc(s.by) : "") + "</span>" : "The whole journey"}</p><h1>${esc(s.title)}</h1><p class="lede">${md(s.line)}</p>`;
     if (!s.ch) {
@@ -590,6 +619,25 @@
     else if (/^[1-4]$/.test(e.key)) goTo(STOPS.findIndex(s => s.ch === Object.keys(CH)[+e.key - 1]));
   });
   window.addEventListener("hashchange", () => { const i = stopIndex(location.hash.slice(1)); if (i >= 0) goTo(i); });
+
+  /* ---------- theme ---------- */
+  const themeBtn = document.getElementById("theme"), root = document.documentElement;
+  const systemLight = window.matchMedia("(prefers-color-scheme: light)");
+  const isLight = () => root.dataset.theme ? root.dataset.theme === "light" : systemLight.matches;
+  function paintTheme() {
+    const light = isLight();
+    themeBtn.textContent = light ? "Dark" : "Light";
+    themeBtn.setAttribute("aria-pressed", String(light));
+    themeBtn.setAttribute("aria-label", light ? "Switch to the dark theme" : "Switch to the light theme");
+  }
+  themeBtn.addEventListener("click", () => {
+    root.dataset.theme = isLight() ? "dark" : "light";
+    try { localStorage.setItem("sdlc-map-theme", root.dataset.theme); } catch (e) {}
+    paintTheme();
+  });
+  try { const saved = localStorage.getItem("sdlc-map-theme"); if (saved === "light" || saved === "dark") root.dataset.theme = saved; } catch (e) {}
+  systemLight.addEventListener("change", paintTheme);
+  paintTheme();
 
   goTo(Math.max(0, stopIndex((location.hash || "").slice(1))));
 })();
