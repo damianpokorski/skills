@@ -14,6 +14,10 @@ import { loadProfile, parseProfile } from "./lib/profile.ts"
 import { Report } from "./lib/report.ts"
 import { cardSchema, choices, decisionSchema, matchesChoice, profileSchema, templateSource } from "./lib/template.ts"
 
+// A git hook exports GIT_DIR, GIT_INDEX_FILE and GIT_PREFIX to everything it runs; a test
+// that builds its own repository in a temp directory must not inherit them.
+const hermetic = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))) as Record<string, string>
+
 const fx = (n: string) => readFileSync(join(import.meta.dir, "fixtures", n), "utf8")
 const codes = (r: Report, level?: string) => r.findings.filter((f) => !level || f.level === level).map((f) => f.code)
 
@@ -252,15 +256,15 @@ describe("args booleans", () => {
 describe("gate", () => {
   test("runs in a linked worktree and reuses the record for an identical command", () => {
     const root = repo({ ".claude/sdlc.md": fx("profile-valid.md").replace("- **Check (full):** `mise run check`", "- **Check (full):** `true`").replace("- **Check (fast):** `bun run check-types && biome ci .`", "- **Check (fast):** same"), "README.md": "x\n" })
-    const g = (a: string[], cwd = root) => Bun.spawnSync(["git", ...a], { cwd })
+    const g = (a: string[], cwd = root) => Bun.spawnSync(["git", ...a], { cwd, env: hermetic })
     g(["init", "-q"]); g(["-c", "user.email=t@t", "-c", "user.name=t", "add", "-A"]); g(["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init"])
     const wt = join(root, "..", `${root.split("/").pop()}-wt`)
     g(["worktree", "add", "--detach", "-q", wt, "HEAD"])
     const sdlc = join(import.meta.dir, "..", "bin", "sdlc")
-    const r1 = Bun.spawnSync(["bun", sdlc, "gate"], { cwd: wt })
+    const r1 = Bun.spawnSync([process.execPath, sdlc, "gate"], { cwd: wt, env: hermetic })
     expect(r1.exitCode).toBe(0)
     expect(r1.stdout.toString()).toContain("PASS")
-    const r2 = Bun.spawnSync(["bun", sdlc, "gate", "--fast"], { cwd: wt })
+    const r2 = Bun.spawnSync([process.execPath, sdlc, "gate", "--fast"], { cwd: wt, env: hermetic })
     expect(r2.stdout.toString()).toContain("recorded result: PASS")
   })
 })
@@ -277,8 +281,8 @@ describe("doctor", () => {
       ".github/workflows/ci.yml": "jobs:\n  x:\n    steps:\n      - uses: actions/checkout@v4\n",
     })
     // git init so tracked() works
-    Bun.spawnSync(["git", "init", "-q"], { cwd: root })
-    Bun.spawnSync(["git", "add", "-A"], { cwd: root })
+    Bun.spawnSync(["git", "init", "-q"], { cwd: root, env: hermetic })
+    Bun.spawnSync(["git", "add", "-A"], { cwd: root, env: hermetic })
     const r = new Report("t")
     runDoctor(root, r)
     const e = codes(r, "error")
