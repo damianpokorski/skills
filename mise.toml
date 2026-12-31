@@ -5,10 +5,11 @@
 bun = "1.4.2"
 node = "24"
 shellcheck = "0.11.0"
+actionlint = "1.7.12"
 
 [tasks.check]
 description = "The whole gate: prose rules, markdown lint, spelling, shell, hooks, tool tests"
-depends = ["check:prose", "check:rules", "lint:md", "spell", "lint:sh", "test:hooks", "test", "validate"]
+depends = ["check:prose", "check:rules", "lint:md", "spell", "lint:sh", "lint:ci", "test:hooks", "test", "validate"]
 
 [tasks."check:rules"]
 description = "The rule reference is generated from the tool's source and must be current"
@@ -27,6 +28,10 @@ run = "bunx markdownlint-cli2 '**/*.md' '#node_modules'"
 
 [tasks.spell]
 run = "bunx cspell --no-progress '**/*.md' '**/*.sh' '**/*.ts'"
+
+[tasks."lint:ci"]
+description = "The workflow files parse and their permissions, expressions and action inputs are valid"
+run = "actionlint .github/workflows/*.yml"
 
 [tasks."lint:sh"]
 run = "command -v shellcheck >/dev/null || { echo 'shellcheck not installed; skipping (CI runs it)'; exit 0; }; shellcheck -S warning scripts/*.sh sdlc/scripts/*.sh"
